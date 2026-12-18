@@ -1,0 +1,25 @@
+// ============================================================
+// Title   : temp_stateful 哨兵：VAR_TEMP 里放有状态实例
+// 版本    : 1.0
+// 变更记录: 2026-12-16 初版
+// ============================================================
+FUNCTION_BLOCK "FB_TempHazard"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Start : Bool;
+   END_VAR
+   VAR_TEMP
+      t1 : TON_TIME;
+      c1 : CTU;
+      r1 : R_TRIG;
+      h1 : "FB_Helper";
+      arrT : Array[0..1] of TOF;
+      okFlag : Bool;
+   END_VAR
+   BEGIN
+      REGION Check
+         #t1(IN := #Start, PT := T#1s);
+         #okFlag := #t1.Q;
+      END_REGION
+   END_FUNCTION_BLOCK

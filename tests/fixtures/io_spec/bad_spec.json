@@ -1,0 +1,32 @@
+{
+  "_comment": "P1-4 回归夹具：故意把点表写错的 spec。配 tests/fixtures/io_spec/probe1214c.json（真机 1214C 导出）使用，不需要 TIA。",
+  "project": {
+    "name": "IO 审计负向夹具",
+    "cpu": "CPU 1214C DC/DC/DC",
+    "author": "回归用",
+    "date": "2026-12-13"
+  },
+  "io": {
+    "di": [
+      { "addr": "I0.0", "name": "GoodBtn", "desc": "合法点，必须命中" },
+      { "addr": "I1.5", "name": "LastValidDI", "desc": "1214C 最后一个合法 DI，必须命中" },
+      { "addr": "I5.7", "name": "GhostDI", "desc": "组态中不存在，必须报地址不存在" },
+      { "addr": "I1.6", "name": "OverrunDI", "desc": "16 位范围里的第 15 位，但只有 14 个通道，必须报不存在" },
+      { "addr": "IW64", "name": "WrongKindDI", "desc": "DI 写成字地址，必须报类型不匹配" }
+    ],
+    "do": [
+      { "addr": "Q1.1", "name": "LastValidDO", "desc": "1214C 最后一个合法 DO，必须命中" },
+      { "addr": "Q1.7", "name": "OverrunDO", "desc": "16 位范围里的第 16 位，只有 10 个通道，必须报不存在" }
+    ],
+    "ai": [
+      { "addr": "IW64", "name": "TempRaw", "desc": "合法 AI，必须命中" },
+      { "addr": "IW66", "name": "PressRaw", "desc": "第二个 AI 通道，必须命中" },
+      { "addr": "ID64", "name": "DoubleWordAI", "desc": "组态是 16 位字，写成双字，必须报类型不匹配" },
+      { "addr": "IW70", "name": "MissingAI", "desc": "组态里没有 IW70，必须报不存在" },
+      { "addr": "I0.0", "name": "BitAI", "desc": "AI 写成位地址，必须报类型不匹配" }
+    ],
+    "ao": [
+      { "addr": "QW80", "name": "HeatOut", "desc": "1214C 没有模拟量输出，必须报不存在" }
+    ]
+  }
+}

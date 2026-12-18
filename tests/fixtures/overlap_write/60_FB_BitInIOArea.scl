@@ -1,0 +1,6 @@
+// Title: 字/位重叠写哨兵 —— 位写 %Q72.1，与上面被豁免的 IO 块重叠，不应报错
+// Version: 1.0   2026-12-13   建立 E8 位区间重叠哨兵
+FUNCTION_BLOCK "FB_BitInIOArea"
+BEGIN
+   %Q72.1 := TRUE;
+END_FUNCTION_BLOCK

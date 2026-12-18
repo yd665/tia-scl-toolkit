@@ -1,0 +1,9 @@
+{
+  "_说明": "配合 tests/fixtures/coverage 使用：该工程有 2 个块，其中 FB_SysTime 因系统 FB 被整块跳过，用来验证覆盖度声明。",
+  "block": "FB_Good",
+  "dt": 0.1,
+  "cases": [
+    { "name": "Start 为真时 Run 为真", "inputs": { "Start": true }, "expect": { "Run": true } },
+    { "name": "Start 断开时 Run 为假", "inputs": { "Start": false }, "expect": { "Run": false } }
+  ]
+}

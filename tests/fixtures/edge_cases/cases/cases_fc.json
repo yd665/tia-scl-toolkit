@@ -1,0 +1,11 @@
+{
+  "block": "FC_EdgeQuad",
+  "dt": 0.1,
+  "cases": [
+    {
+      "name": "FC 返回值可直接断言（expect._ret）",
+      "inputs": {"In": 1.5},
+      "expect": {"_ret": 6.0}
+    }
+  ]
+}

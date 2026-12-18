@@ -1,0 +1,1586 @@
+{
+  "_说明": "LAD 指令端口库。数据来源：TIA Portal V19 商用模板工程（321 个块）经 Openness 导出后，对 269 个 XML 的 FlgNet 做 NameCon 统计得到。ports 为该指令实际出现过的端口名，template_values 为实际出现过的模板参数及其取值。生成器用它做离线端口校验。",
+  "source": "TIA V19 模板工程 269 个块的 FlgNet 实测统计",
+  "count": 77,
+  "instructions": {
+    "A": {
+      "ports": [
+        "in1",
+        "in2",
+        "out"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {
+        "Card": {
+          "type": "Cardinality",
+          "values": [
+            "2"
+          ]
+        }
+      },
+      "uses": 6
+    },
+    "Abs": {
+      "ports": [
+        "en",
+        "in",
+        "out"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real"
+          ]
+        }
+      },
+      "uses": 3
+    },
+    "Add": {
+      "ports": [
+        "en",
+        "in1",
+        "in2",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "Card": {
+          "type": "Cardinality",
+          "values": [
+            "2"
+          ]
+        },
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real",
+            "Int",
+            "LReal",
+            "DInt"
+          ]
+        }
+      },
+      "uses": 168
+    },
+    "And": {
+      "ports": [
+        "en",
+        "in1",
+        "in2",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "Card": {
+          "type": "Cardinality",
+          "values": [
+            "2"
+          ]
+        },
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Word",
+            "DWord"
+          ]
+        }
+      },
+      "uses": 214
+    },
+    "BLKMOV": {
+      "ports": [
+        "en",
+        "SRCBLK",
+        "RET_VAL",
+        "DSTBLK"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "blk_type": {
+          "type": "Type",
+          "values": [
+            "Variant"
+          ]
+        }
+      },
+      "uses": 16
+    },
+    "CONCAT": {
+      "ports": [
+        "en",
+        "IN1",
+        "IN2",
+        "OUT",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "card": {
+          "type": "Cardinality",
+          "values": [
+            "2"
+          ]
+        },
+        "str_type": {
+          "type": "Type",
+          "values": [
+            "String"
+          ]
+        }
+      },
+      "uses": 23
+    },
+    "Calc": {
+      "ports": [
+        "en",
+        "in1",
+        "in2",
+        "in3",
+        "out",
+        "in4",
+        "in5",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "Card": {
+          "type": "Cardinality",
+          "values": [
+            "3",
+            "5"
+          ]
+        },
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real",
+            "DInt",
+            "LReal"
+          ]
+        }
+      },
+      "uses": 23
+    },
+    "Chars_TO_Strg": {
+      "ports": [
+        "en",
+        "Chars",
+        "pChars",
+        "Cnt",
+        "Strg"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "ptr_type": {
+          "type": "Type",
+          "values": [
+            "Variant"
+          ]
+        },
+        "str_type": {
+          "type": "Type",
+          "values": [
+            "String"
+          ]
+        }
+      },
+      "uses": 5
+    },
+    "Coil": {
+      "ports": [
+        "in",
+        "operand",
+        "out"
+      ],
+      "kind": "bit",
+      "instance": false,
+      "template_values": {},
+      "uses": 3005
+    },
+    "CoilTON": {
+      "ports": [
+        "in",
+        "value",
+        "operand",
+        "out"
+      ],
+      "kind": "bit",
+      "instance": false,
+      "template_values": {
+        "time_type": {
+          "type": "Type",
+          "values": [
+            "Time"
+          ]
+        }
+      },
+      "uses": 21
+    },
+    "Contact": {
+      "ports": [
+        "in",
+        "operand",
+        "out"
+      ],
+      "kind": "bit",
+      "instance": false,
+      "template_values": {},
+      "uses": 14193
+    },
+    "Convert": {
+      "ports": [
+        "en",
+        "in",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "DestType": {
+          "type": "Type",
+          "values": [
+            "Real",
+            "DInt",
+            "Int"
+          ]
+        },
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "DInt",
+            "Int",
+            "LInt",
+            "Real"
+          ]
+        }
+      },
+      "uses": 80
+    },
+    "Cu": {
+      "ports": [
+        "cu",
+        "s",
+        "pv",
+        "r",
+        "counter",
+        "cv",
+        "cvbcd"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {},
+      "uses": 7
+    },
+    "DELETE": {
+      "ports": [
+        "en",
+        "IN",
+        "L",
+        "P",
+        "OUT",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "str_type": {
+          "type": "Type",
+          "values": [
+            "String"
+          ]
+        }
+      },
+      "uses": 35
+    },
+    "DPRD_DAT": {
+      "ports": [
+        "en",
+        "LADDR",
+        "RET_VAL",
+        "RECORD"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "ptr_type": {
+          "type": "Type",
+          "values": [
+            "Variant"
+          ]
+        },
+        "laddr_type": {
+          "type": "Type",
+          "values": [
+            "HW_IO"
+          ]
+        }
+      },
+      "uses": 72
+    },
+    "DPWR_DAT": {
+      "ports": [
+        "en",
+        "LADDR",
+        "RECORD",
+        "RET_VAL"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "ptr_type": {
+          "type": "Type",
+          "values": [
+            "Variant"
+          ]
+        },
+        "laddr_type": {
+          "type": "Type",
+          "values": [
+            "HW_IO"
+          ]
+        }
+      },
+      "uses": 40
+    },
+    "Div": {
+      "ports": [
+        "en",
+        "in1",
+        "in2",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real",
+            "Int",
+            "DInt"
+          ]
+        }
+      },
+      "uses": 85
+    },
+    "Eq": {
+      "ports": [
+        "pre",
+        "in1",
+        "in2",
+        "out"
+      ],
+      "kind": "compare",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Int",
+            "Byte",
+            "DWord",
+            "SInt",
+            "Word",
+            "WString",
+            "Real",
+            "UDInt",
+            "Time",
+            "DInt"
+          ]
+        }
+      },
+      "uses": 676
+    },
+    "FILL": {
+      "ports": [
+        "en",
+        "BVAL",
+        "RET_VAL",
+        "BLK"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "ptr_type": {
+          "type": "Type",
+          "values": [
+            "Variant"
+          ]
+        }
+      },
+      "uses": 12
+    },
+    "FieldWrite": {
+      "ports": [
+        "en",
+        "index",
+        "value",
+        "member"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "UDInt"
+          ]
+        }
+      },
+      "uses": 4
+    },
+    "FillBlockI": {
+      "ports": [
+        "en",
+        "in",
+        "count",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {},
+      "uses": 13
+    },
+    "Floor": {
+      "ports": [
+        "en",
+        "in",
+        "out"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real"
+          ]
+        },
+        "DestType": {
+          "type": "Type",
+          "values": [
+            "DInt"
+          ]
+        }
+      },
+      "uses": 3
+    },
+    "GET": {
+      "ports": [
+        "en",
+        "REQ",
+        "ID",
+        "ADDR_1",
+        "ADDR_2",
+        "ADDR_3",
+        "ADDR_4",
+        "RD_1",
+        "RD_2",
+        "RD_3",
+        "RD_4",
+        "NDR",
+        "ERROR",
+        "STATUS"
+      ],
+      "kind": "instance",
+      "instance": true,
+      "template_values": {
+        "remote_type": {
+          "type": "Type",
+          "values": [
+            "Remote"
+          ]
+        },
+        "local_type": {
+          "type": "Type",
+          "values": [
+            "Variant"
+          ]
+        }
+      },
+      "uses": 28
+    },
+    "Ge": {
+      "ports": [
+        "pre",
+        "in1",
+        "in2",
+        "out"
+      ],
+      "kind": "compare",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Int",
+            "SInt",
+            "Real",
+            "DInt",
+            "Time",
+            "LReal"
+          ]
+        }
+      },
+      "uses": 584
+    },
+    "Gt": {
+      "ports": [
+        "pre",
+        "in1",
+        "in2",
+        "out"
+      ],
+      "kind": "compare",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Int",
+            "SInt",
+            "Real",
+            "DInt"
+          ]
+        }
+      },
+      "uses": 152
+    },
+    "InRange": {
+      "ports": [
+        "pre",
+        "min",
+        "in",
+        "max",
+        "out"
+      ],
+      "kind": "range",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Int",
+            "LReal"
+          ]
+        }
+      },
+      "uses": 95
+    },
+    "Inc": {
+      "ports": [
+        "en",
+        "operand"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "DestType": {
+          "type": "Type",
+          "values": [
+            "Int",
+            "DInt"
+          ]
+        }
+      },
+      "uses": 18
+    },
+    "Inv": {
+      "ports": [
+        "en",
+        "in",
+        "eno",
+        "out"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "DInt"
+          ]
+        }
+      },
+      "uses": 4
+    },
+    "Jump": {
+      "ports": [
+        "in",
+        "label"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {},
+      "uses": 20
+    },
+    "JumpNot": {
+      "ports": [
+        "in",
+        "label"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {},
+      "uses": 2
+    },
+    "LIMIT": {
+      "ports": [
+        "en",
+        "MN",
+        "IN",
+        "MX",
+        "eno",
+        "OUT"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "value_type": {
+          "type": "Type",
+          "values": [
+            "Real"
+          ]
+        }
+      },
+      "uses": 12
+    },
+    "Le": {
+      "ports": [
+        "pre",
+        "in1",
+        "in2",
+        "out"
+      ],
+      "kind": "compare",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real",
+            "Int",
+            "Time",
+            "DInt",
+            "LReal"
+          ]
+        }
+      },
+      "uses": 84
+    },
+    "Lower_Bound": {
+      "ports": [
+        "en",
+        "arr",
+        "dim",
+        "out"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "src_type": {
+          "type": "Type",
+          "values": [
+            "Variant"
+          ]
+        }
+      },
+      "uses": 4
+    },
+    "Lt": {
+      "ports": [
+        "pre",
+        "in1",
+        "in2",
+        "out"
+      ],
+      "kind": "compare",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "SInt",
+            "Int",
+            "Real"
+          ]
+        }
+      },
+      "uses": 228
+    },
+    "Mod": {
+      "ports": [
+        "en",
+        "in1",
+        "in2",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "DInt",
+            "Int"
+          ]
+        }
+      },
+      "uses": 29
+    },
+    "Move": {
+      "ports": [
+        "en",
+        "in",
+        "out1",
+        "eno",
+        "out2",
+        "out3",
+        "out4"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "Card": {
+          "type": "Cardinality",
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ]
+        }
+      },
+      "uses": 1980
+    },
+    "MoveBlockI": {
+      "ports": [
+        "en",
+        "in",
+        "count",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {},
+      "uses": 27
+    },
+    "Mul": {
+      "ports": [
+        "en",
+        "in1",
+        "in2",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "Card": {
+          "type": "Cardinality",
+          "values": [
+            "2"
+          ]
+        },
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real",
+            "DInt",
+            "Int"
+          ]
+        }
+      },
+      "uses": 42
+    },
+    "NBox": {
+      "ports": [
+        "in",
+        "bit",
+        "out"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {},
+      "uses": 6
+    },
+    "NCoil": {
+      "ports": [
+        "in",
+        "bit",
+        "operand"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {},
+      "uses": 12
+    },
+    "NContact": {
+      "ports": [
+        "pre",
+        "bit",
+        "operand",
+        "out"
+      ],
+      "kind": "range",
+      "instance": false,
+      "template_values": {},
+      "uses": 16
+    },
+    "Ne": {
+      "ports": [
+        "pre",
+        "in1",
+        "in2",
+        "out"
+      ],
+      "kind": "compare",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Int",
+            "Byte",
+            "DWord",
+            "Time",
+            "Word",
+            "String",
+            "UDInt",
+            "DInt"
+          ]
+        }
+      },
+      "uses": 300
+    },
+    "Normalize": {
+      "ports": [
+        "en",
+        "min",
+        "value",
+        "max",
+        "eno",
+        "out"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "DestType": {
+          "type": "Type",
+          "values": [
+            "Real"
+          ]
+        },
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real",
+            "Int",
+            "DInt"
+          ]
+        }
+      },
+      "uses": 30
+    },
+    "Not": {
+      "ports": [
+        "in",
+        "out"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {},
+      "uses": 52
+    },
+    "O": {
+      "ports": [
+        "in1",
+        "in2",
+        "out",
+        "in3",
+        "in4",
+        "in5",
+        "in6",
+        "in7",
+        "in8",
+        "in9",
+        "in10",
+        "in11",
+        "in12",
+        "in13",
+        "in14",
+        "in15",
+        "in16",
+        "in17",
+        "in18",
+        "in19",
+        "in20",
+        "in21",
+        "in22",
+        "in23",
+        "in24",
+        "in25",
+        "in26",
+        "in27",
+        "in28",
+        "in29",
+        "in30",
+        "in31",
+        "in32",
+        "in33"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {
+        "Card": {
+          "type": "Cardinality",
+          "values": [
+            "2",
+            "3",
+            "4",
+            "7",
+            "8",
+            "16",
+            "5",
+            "17",
+            "33",
+            "20",
+            "6",
+            "12"
+          ]
+        }
+      },
+      "uses": 2285
+    },
+    "Or": {
+      "ports": [
+        "en",
+        "in1",
+        "in2",
+        "out"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "Card": {
+          "type": "Cardinality",
+          "values": [
+            "2"
+          ]
+        },
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Byte"
+          ]
+        }
+      },
+      "uses": 8
+    },
+    "OutRange": {
+      "ports": [
+        "pre",
+        "min",
+        "in",
+        "max",
+        "out"
+      ],
+      "kind": "range",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Int",
+            "LReal"
+          ]
+        }
+      },
+      "uses": 40
+    },
+    "PBox": {
+      "ports": [
+        "in",
+        "bit",
+        "out"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {},
+      "uses": 270
+    },
+    "PCoil": {
+      "ports": [
+        "in",
+        "bit",
+        "operand",
+        "out"
+      ],
+      "kind": "bit",
+      "instance": false,
+      "template_values": {},
+      "uses": 16
+    },
+    "PContact": {
+      "ports": [
+        "pre",
+        "bit",
+        "operand",
+        "out"
+      ],
+      "kind": "range",
+      "instance": false,
+      "template_values": {},
+      "uses": 120
+    },
+    "PUT": {
+      "ports": [
+        "en",
+        "REQ",
+        "ID",
+        "ADDR_1",
+        "ADDR_2",
+        "ADDR_3",
+        "ADDR_4",
+        "SD_1",
+        "SD_2",
+        "SD_3",
+        "SD_4",
+        "DONE",
+        "ERROR",
+        "STATUS"
+      ],
+      "kind": "instance",
+      "instance": true,
+      "template_values": {
+        "remote_type": {
+          "type": "Type",
+          "values": [
+            "Remote"
+          ]
+        },
+        "local_type": {
+          "type": "Type",
+          "values": [
+            "Variant"
+          ]
+        }
+      },
+      "uses": 28
+    },
+    "QRY_CINT": {
+      "ports": [
+        "en",
+        "OB_NR",
+        "RET_VAL",
+        "CYCLE",
+        "PHASE",
+        "STATUS"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {},
+      "uses": 6
+    },
+    "RCoil": {
+      "ports": [
+        "in",
+        "operand",
+        "out"
+      ],
+      "kind": "bit",
+      "instance": false,
+      "template_values": {},
+      "uses": 1136
+    },
+    "RD_LOC_T": {
+      "ports": [
+        "en",
+        "eno",
+        "RET_VAL",
+        "OUT"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "date_type": {
+          "type": "Type",
+          "values": [
+            "Date_And_Time"
+          ]
+        }
+      },
+      "uses": 4
+    },
+    "RD_SYS_T": {
+      "ports": [
+        "en",
+        "RET_VAL",
+        "OUT",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "date_type": {
+          "type": "Type",
+          "values": [
+            "DTL",
+            "Date_And_Time"
+          ]
+        }
+      },
+      "uses": 13
+    },
+    "REPLACE": {
+      "ports": [
+        "en",
+        "IN1",
+        "IN2",
+        "L",
+        "P",
+        "OUT"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "str_type": {
+          "type": "Type",
+          "values": [
+            "String"
+          ]
+        }
+      },
+      "uses": 36
+    },
+    "Return": {
+      "ports": [
+        "in"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {},
+      "uses": 1
+    },
+    "Round": {
+      "ports": [
+        "en",
+        "in",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real"
+          ]
+        },
+        "DestType": {
+          "type": "Type",
+          "values": [
+            "DInt",
+            "Int"
+          ]
+        }
+      },
+      "uses": 14
+    },
+    "Rs": {
+      "ports": [
+        "r",
+        "s1",
+        "operand"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {},
+      "uses": 3
+    },
+    "SCoil": {
+      "ports": [
+        "in",
+        "operand",
+        "out"
+      ],
+      "kind": "bit",
+      "instance": false,
+      "template_values": {},
+      "uses": 419
+    },
+    "SEL": {
+      "ports": [
+        "en",
+        "G",
+        "IN0",
+        "IN1",
+        "OUT"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "value_type": {
+          "type": "Type",
+          "values": [
+            "LReal",
+            "Time"
+          ]
+        }
+      },
+      "uses": 15
+    },
+    "SET_CINT": {
+      "ports": [
+        "en",
+        "OB_NR",
+        "CYCLE",
+        "PHASE",
+        "RET_VAL"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {},
+      "uses": 5
+    },
+    "S_CONV": {
+      "ports": [
+        "en",
+        "IN",
+        "OUT",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "src_type": {
+          "type": "Type",
+          "values": [
+            "String"
+          ]
+        },
+        "dest_type": {
+          "type": "Type",
+          "values": [
+            "Char",
+            "LInt"
+          ]
+        }
+      },
+      "uses": 115
+    },
+    "S_Move": {
+      "ports": [
+        "en",
+        "in",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {},
+      "uses": 92
+    },
+    "Scale_X": {
+      "ports": [
+        "en",
+        "min",
+        "value",
+        "max",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real"
+          ]
+        },
+        "DestType": {
+          "type": "Type",
+          "values": [
+            "Real",
+            "UInt",
+            "Int"
+          ]
+        }
+      },
+      "uses": 36
+    },
+    "Shr": {
+      "ports": [
+        "en",
+        "in",
+        "n",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "DWord",
+            "Word"
+          ]
+        }
+      },
+      "uses": 98
+    },
+    "Sr": {
+      "ports": [
+        "s",
+        "r1",
+        "operand",
+        "q"
+      ],
+      "kind": "other",
+      "instance": false,
+      "template_values": {},
+      "uses": 67
+    },
+    "Strg_TO_Chars": {
+      "ports": [
+        "en",
+        "Strg",
+        "pChars",
+        "Chars",
+        "eno",
+        "Cnt"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "ptr_type": {
+          "type": "Type",
+          "values": [
+            "Variant"
+          ]
+        },
+        "strg_type": {
+          "type": "Type",
+          "values": [
+            "String"
+          ]
+        }
+      },
+      "uses": 6
+    },
+    "Sub": {
+      "ports": [
+        "en",
+        "in1",
+        "in2",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Real",
+            "DInt",
+            "Int"
+          ]
+        }
+      },
+      "uses": 66
+    },
+    "Swap": {
+      "ports": [
+        "en",
+        "in",
+        "out",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "SrcType": {
+          "type": "Type",
+          "values": [
+            "Word"
+          ]
+        }
+      },
+      "uses": 32
+    },
+    "TOF": {
+      "ports": [
+        "IN",
+        "PT",
+        "Q",
+        "ET"
+      ],
+      "kind": "instance",
+      "instance": true,
+      "template_values": {
+        "time_type": {
+          "type": "Type",
+          "values": [
+            "Time"
+          ]
+        }
+      },
+      "uses": 44
+    },
+    "TON": {
+      "ports": [
+        "IN",
+        "PT",
+        "ET",
+        "Q"
+      ],
+      "kind": "instance",
+      "instance": true,
+      "template_values": {
+        "time_type": {
+          "type": "Type",
+          "values": [
+            "Time",
+            "LTime"
+          ]
+        }
+      },
+      "uses": 354
+    },
+    "TP": {
+      "ports": [
+        "IN",
+        "PT",
+        "Q",
+        "ET"
+      ],
+      "kind": "instance",
+      "instance": true,
+      "template_values": {
+        "time_type": {
+          "type": "Type",
+          "values": [
+            "Time"
+          ]
+        }
+      },
+      "uses": 24
+    },
+    "T_CONV": {
+      "ports": [
+        "en",
+        "IN",
+        "OUT",
+        "eno"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "src_type": {
+          "type": "Type",
+          "values": [
+            "Time",
+            "Date_And_Time",
+            "DInt"
+          ]
+        },
+        "dest_type": {
+          "type": "Type",
+          "values": [
+            "DInt",
+            "Time_Of_Day",
+            "Time"
+          ]
+        }
+      },
+      "uses": 13
+    },
+    "Upper_Bound": {
+      "ports": [
+        "en",
+        "arr",
+        "dim",
+        "out"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "src_type": {
+          "type": "Type",
+          "values": [
+            "Variant"
+          ]
+        }
+      },
+      "uses": 4
+    },
+    "VAL_STRG": {
+      "ports": [
+        "en",
+        "IN",
+        "SIZE",
+        "PREC",
+        "FORMAT",
+        "P",
+        "eno",
+        "OUT"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "value_type": {
+          "type": "Type",
+          "values": [
+            "Int"
+          ]
+        },
+        "str_type": {
+          "type": "Type",
+          "values": [
+            "String"
+          ]
+        }
+      },
+      "uses": 48
+    },
+    "WR_SYS_T": {
+      "ports": [
+        "en",
+        "IN",
+        "RET_VAL"
+      ],
+      "kind": "box",
+      "instance": false,
+      "template_values": {
+        "date_type": {
+          "type": "Type",
+          "values": [
+            "Date_And_Time"
+          ]
+        }
+      },
+      "uses": 3
+    }
+  }
+}

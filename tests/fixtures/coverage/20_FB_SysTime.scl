@@ -1,0 +1,10 @@
+FUNCTION_BLOCK "FB_SysTime"
+   VAR
+      tmLocal : DInt;
+   END_VAR
+BEGIN
+   // 系统 FB：转译器整块跳过。这个块的存在就是为了证明
+   // 「跳过 1 个」必须出现在覆盖度声明里，而不是被「N 通过 0 失败」盖过去。
+   // 故意不写引号：带引号的 "RD_LOC_T"( ) 目前匹配不到 SYS_FB 正则（待修的漏检）。
+   RD_LOC_T(OUT => #tmLocal);
+END_FUNCTION_BLOCK

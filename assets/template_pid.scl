@@ -1,0 +1,212 @@
+FUNCTION_BLOCK "FB_PID"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+
+// 通用连续 PID 控制器（位置式）。不用工艺对象 PID_Compact，纯代码实现，
+// 因此可以被 scl2py 转译成 Python 在闭环仿真里验证，也能直接 Openness 导入。
+//
+// 参数语义对齐西门子 CONT_C（SFB 41）：Kp/Ti/Td 对应 GAIN/TI/TD，
+// 初学的人换到 PID_Compact 时认知不用重建。
+//
+// 用法：在循环中断 OB（OB30）里调用，Ts 必须等于该 OB 的循环时间。
+//       多个回路就多建几个背景 DB，或放进设备 UDT 做多重背景。
+
+   VAR_INPUT
+      Run : Bool := TRUE;          // FALSE 时输出清零、积分清零
+      Auto : Bool := TRUE;         // FALSE 走 ManOut 手动
+      Reset : Bool := FALSE;       // 上升沿清积分/微分历史
+      SP : Real := 0.0;            // 设定值（工程单位）
+      PV : Real := 0.0;            // 过程值（同单位）
+      ManOut : Real := 0.0;        // 手动输出（%）
+      Kp : Real := 2.0;            // 比例增益；负值 = 反作用（制冷）
+      Ti : Real := 20.0;           // 积分时间 s，0 = 关积分
+      Td : Real := 0.0;            // 微分时间 s，0 = 关微分
+      TdLag : Real := 2.0;         // 微分滤波时间常数 s（PT1）
+      Ts : Real := 0.1;            // 采样周期 s，必须等于调用它的 OB 周期
+      DeadBand : Real := 0.0;      // 死区宽度（PV 单位）
+      OutMax : Real := 100.0;      // 输出上限 %
+      OutMin : Real := 0.0;        // 输出下限 %
+      PvFilt : Real := 0.0;        // PV 一阶滤波时间常数 s，0 = 不滤
+      DOnPv : Bool := TRUE;        // TRUE = 微分先行（只对 PV 求导，SP 阶跃不冲击）
+      Track : Bool := FALSE;       // TRUE = 输出被外部接管（串级/前馈/热备）
+      TrackVal : Real := 0.0;      // 接管时的输出值 %
+      FeedFwd : Real := 0.0;       // 前馈量 %，直接叠加到输出
+   END_VAR
+
+   VAR_OUTPUT
+      Out : Real := 0.0;           // 控制输出 %
+      P : Real := 0.0;             // 比例分量
+      I : Real := 0.0;             // 积分分量
+      D : Real := 0.0;             // 微分分量
+      Err : Real := 0.0;           // 死区处理后的偏差
+      SatHi : Bool := FALSE;       // 输出顶在上限
+      SatLo : Bool := FALSE;       // 输出压在下限
+      InAuto : Bool := FALSE;      // 实际处于自动
+   END_VAR
+
+   VAR
+      xDt : Real := 0.0;
+      xPvF : Real := 0.0;
+      xPvPrev : Real := 0.0;
+      xErrPrev : Real := 0.0;
+      xDPv : Real := 0.0;
+      xI : Real := 0.0;
+      xD : Real := 0.0;
+      xRaw : Real := 0.0;
+      xFirst : Bool := TRUE;
+   END_VAR
+
+BEGIN
+   REGION Init
+   // ---- 1. 采样周期保护：Ts 填 0 会让下面所有除法炸掉 ----
+   IF #Ts < 0.001 THEN
+      #xDt := 0.001;
+   ELSE
+      #xDt := #Ts;
+   END_IF;
+
+   // ---- 2. 停机 / 复位 ----
+   IF #Reset OR NOT #Run THEN
+      #xI := 0.0;
+      #xD := 0.0;
+      #xPvF := #PV;
+      #xPvPrev := #PV;
+      #xErrPrev := 0.0;
+      #xFirst := TRUE;
+      #P := 0.0;
+      #I := 0.0;
+      #D := 0.0;
+      #Err := 0.0;
+      #Out := 0.0;
+      #SatHi := FALSE;
+      #SatLo := FALSE;
+      #InAuto := FALSE;
+      RETURN;
+   END_IF;
+
+   // ---- 3. 首周期对齐：滤波器从 PV 起步，微分历史清零 ----
+   IF #xFirst THEN
+      #xPvF := #PV;
+      #xPvPrev := #PV;
+      #xErrPrev := 0.0;
+      #xFirst := FALSE;
+   END_IF;
+
+   END_REGION
+
+   REGION Measure
+   // ---- 4. 过程值一阶滤波（测量噪声大时用来喂微分）----
+   IF #PvFilt > 0.0 THEN
+      #xPvF := #xPvF + (#PV - #xPvF) * #xDt / (#PvFilt + #xDt);
+   ELSE
+      #xPvF := #PV;
+   END_IF;
+
+   // ---- 5. 偏差 + 死区 ----
+   // 死区把偏差归零后积分也停，避免量化噪声把积分推跑（阀门位反频繁动作的主因）
+   #Err := #SP - #xPvF;
+   IF (#Err <= #DeadBand) AND (#Err >= (0.0 - #DeadBand)) THEN
+      #Err := 0.0;
+   END_IF;
+
+   // ---- 6. 比例项 ----
+   #P := #Kp * #Err;
+
+   // ---- 7. 微分项 ----
+   // DOnPv 时只对 PV 求导并取负：SP 阶跃时输出不打尖峰，这是"微分先行"的全部意义。
+   IF #Td > 0.0 THEN
+      IF #DOnPv THEN
+         #xDPv := (#xPvF - #xPvPrev) / #xDt;
+      ELSE
+         #xDPv := (#Err - #xErrPrev) / #xDt;
+      END_IF;
+
+      IF #DOnPv THEN
+         #xD := #xD + (-#Kp * #Td * #xDPv - #xD) * #xDt / (#TdLag + #xDt);
+      ELSE
+         #xD := #xD + (#Kp * #Td * #xDPv - #xD) * #xDt / (#TdLag + #xDt);
+      END_IF;
+   ELSE
+      #xD := 0.0;
+   END_IF;
+
+   END_REGION
+
+   REGION Output
+   // ---- 8. 外部接管：输出被上位/串级压住，积分反向跟随，切回无扰 ----
+   IF #Track THEN
+      #Out := #TrackVal;
+      IF #Out > #OutMax THEN
+         #Out := #OutMax;
+      END_IF;
+      IF #Out < #OutMin THEN
+         #Out := #OutMin;
+      END_IF;
+      #xI := #Out - #P - #xD - #FeedFwd;
+      #I := #xI;
+      #SatHi := #Out >= #OutMax;
+      #SatLo := #Out <= #OutMin;
+      #InAuto := FALSE;
+      #xPvPrev := #xPvF;
+      #xErrPrev := #Err;
+      RETURN;
+   END_IF;
+
+   // ---- 9. 积分项：条件积分抗饱和 ----
+   // 只在"没顶住"或"偏差在往回拉"时积分。否则输出饱和期间积分继续涨，
+   // 偏差反向后要很久才能退饱和，表现为超调大、回不来。
+   IF #Ti > 0.0 THEN
+      IF NOT (((#SatHi) AND (#Err > 0.0)) OR ((#SatLo) AND (#Err < 0.0))) THEN
+         #xI := #xI + #Kp * #xDt / #Ti * #Err;
+      END_IF;
+      // 积分分量本身限在输出量程内，防止长时间小偏差把它撑爆
+      IF #xI > (#OutMax - #OutMin) THEN
+         #xI := #OutMax - #OutMin;
+      END_IF;
+      IF #xI < (#OutMin - #OutMax) THEN
+         #xI := #OutMin - #OutMax;
+      END_IF;
+   ELSE
+      #xI := 0.0;
+   END_IF;
+
+   // ---- 10. 合成输出 ----
+   #xRaw := #P + #xI + #xD + #FeedFwd;
+   #SatHi := #xRaw > #OutMax;
+   #SatLo := #xRaw < #OutMin;
+   #Out := #xRaw;
+   IF #Out > #OutMax THEN
+      #Out := #OutMax;
+   END_IF;
+   IF #Out < #OutMin THEN
+      #Out := #OutMin;
+   END_IF;
+
+   // ---- 11. 手动：输出跟 ManOut，积分反向跟随实现无扰切换 ----
+   IF NOT #Auto THEN
+      #Out := #ManOut;
+      IF #Out > #OutMax THEN
+         #Out := #OutMax;
+      END_IF;
+      IF #Out < #OutMin THEN
+         #Out := #OutMin;
+      END_IF;
+      #xI := #Out - #P - #xD - #FeedFwd;
+      #SatHi := #Out >= #OutMax;
+      #SatLo := #Out <= #OutMin;
+      #InAuto := FALSE;
+   ELSE
+      #InAuto := TRUE;
+   END_IF;
+
+   #I := #xI;
+   #D := #xD;
+
+   END_REGION
+
+   REGION History
+   // ---- 12. 保存历史（必须在所有分支算完之后）----
+   #xPvPrev := #xPvF;
+   #xErrPrev := #Err;
+   END_REGION
+END_FUNCTION_BLOCK

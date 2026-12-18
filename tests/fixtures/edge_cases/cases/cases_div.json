@@ -1,0 +1,17 @@
+{
+  "block": "FB_DivCase",
+  "dt": 0.1,
+  "cases": [
+    {
+      "name": "整数除法截断（PascalCase / 小写 / 链式 / 括号组 / DB 字段）",
+      "inputs": {"Fire": true},
+      "expect": {
+        "RUpper": 3.0,
+        "RLower": 3.0,
+        "RChain": 0.0,
+        "RGroup": 3.0,
+        "RDb": 3.0
+      }
+    }
+  ]
+}

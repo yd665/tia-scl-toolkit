@@ -1,0 +1,33 @@
+{
+  "project": "CPU 1214C ProbeCPU -- fixture (only OB Main), exported 2026-12-13",
+  "projectName": "ProbeCPU",
+  "plcName": "PLC_1",
+  "groups": [],
+  "blocks": [
+    {
+      "name": "Main",
+      "kind": "OB",
+      "props": {
+        "Number": "1",
+        "AutoNumber": "True",
+        "IsConsistent": "False",
+        "HeaderAuthor": "",
+        "Namespace": "",
+        "SecondaryType": "ProgramCycle",
+        "IsKnowHowProtected": "False",
+        "HeaderVersion": "0.1",
+        "Name": "Main",
+        "CreationDate": "2026-12-13T11:00:44",
+        "HeaderFamily": "",
+        "CodeModifiedDate": "2026-12-13T11:01:03",
+        "ModifiedDate": "2026-12-13T11:01:03",
+        "CompileDate": "0001-01-01T00:00:00",
+        "ParameterModified": "2008-07-21T16:55:08",
+        "StructureModified": "2008-07-21T16:55:08",
+        "HeaderName": "",
+        "ProgrammingLanguage": "LAD",
+        "InterfaceModifiedDate": "2008-07-21T16:55:08"
+      }
+    }
+  ]
+}

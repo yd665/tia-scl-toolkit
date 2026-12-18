@@ -1,0 +1,16 @@
+//===============================================================================
+//  Block      : 10_FB_Stale.scl
+//  Purpose    : I5 哨兵：变更记录停在 2020，文件却一直在改
+//  Revision   : 0.1
+//  Rev        : 0.1.1 | 2020-01-01 | 张三 | 初版
+//===============================================================================
+FUNCTION_BLOCK "FB_Stale"
+   VAR_INPUT
+      Start : Bool;
+   END_VAR
+   VAR_OUTPUT
+      Run : Bool;
+   END_VAR
+BEGIN
+   #Run := #Start;
+END_FUNCTION_BLOCK

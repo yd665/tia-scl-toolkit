@@ -1,0 +1,4 @@
+ORGANIZATION_BLOCK "Main"
+BEGIN
+   "FB_New"(Start := "DB_IO".BtnStart);
+END_ORGANIZATION_BLOCK

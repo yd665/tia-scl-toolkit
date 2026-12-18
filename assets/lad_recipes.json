@@ -1,0 +1,66 @@
+{
+  "_comment": "LAD 回路描述示例。由 lad2xml.py 转成 SimaticML XML，再用 Openness 导入 TIA。",
+  "_syntax": {
+    "操作数": "DB名.字段 或 %I1.4 / %QW128 或 数字字面量 或 #局部变量",
+    "触点": "字符串 = 常开触点；{\"not\": \"x\"} = 常闭触点",
+    "比较": "{\"eq\": [a, b], \"type\": \"Int\"}，支持 eq/lt/gt/le/ge，type 为 Int/DInt/Real",
+    "串并联": "{\"and\": [...]} 串联；{\"or\": [...]} 并联（至少两项）",
+    "输出": "{\"coil\": \"x\", \"kind\": \"coil|set|reset\"} 或 {\"move\": {\"src\": a, \"dst\": b}}",
+    "无条件": "省略 logic 字段 = 直接接电源轨（用于无条件 MOVE）"
+  },
+
+  "block": {
+    "name": "FC_InterlockDemo",
+    "type": "FC",
+    "number": 110,
+    "comment": "工艺联锁示例 —— 由 lad2xml.py 生成。用通用的设备启停与模式判断，不含具体工艺。"
+  },
+
+  "networks": [
+    {
+      "title": "急停标志（急停用常闭，断开即故障）",
+      "logic": {"not": "%I0.2"},
+      "out": {"coil": "DB_Status.EStop"}
+    },
+    {
+      "title": "急停时强制模式归零",
+      "logic": {"not": "%I0.2"},
+      "out": {"move": {"src": 0, "dst": "DB_Status.Mode"}}
+    },
+    {
+      "title": "允许运行（自动或手动模式）",
+      "logic": {"or": [
+        {"eq": ["DB_Status.EffMode", 1], "type": "Int"},
+        {"eq": ["DB_Status.EffMode", 2], "type": "Int"}
+      ]},
+      "out": {"coil": "DB_Status.RunEnable"}
+    },
+    {
+      "title": "设备启动条件（允许运行 且 无故障 且 联锁满足 且 不在停止状态）",
+      "logic": {"and": [
+        {"or": [
+          {"eq": ["DB_Status.EffMode", 1], "type": "Int"},
+          {"eq": ["DB_Status.EffMode", 2], "type": "Int"}
+        ]},
+        {"not": "DB_IO.M01Fault"},
+        {"not": "%I1.1"},
+        "DB_IO.SysReady"
+      ]},
+      "out": {"coil": "DB_IO.M01Cmd", "kind": "set"}
+    },
+    {
+      "title": "电机输出",
+      "logic": "DB_IO.M01Cmd",
+      "out": {"coil": "%Q0.0"}
+    },
+    {
+      "title": "无故障指示灯（报警字为 0）",
+      "logic": {"not": "DB_Alarms.AnyAlarm"},
+      "out": {"coil": "%Q0.7"}
+    },
+    {
+      "title": "速度给定输出（无条件搬运算结果）",
+      "out": {"move": {"src": "DB_Status.RawSpeed", "dst": "%QW80"}}
+    }
+  ]
+}

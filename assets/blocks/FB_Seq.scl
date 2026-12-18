@@ -1,0 +1,197 @@
+FUNCTION_BLOCK "FB_Seq"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+
+// 通用多步顺序控制骨架。它只管"现在第几步、走了多久、该不该走下一步"，
+// 每一步具体干什么、什么条件算走完，由调用者在 CASE 里按步号给 CondNext/NextStep。
+//
+// 这么切分的原因是：步进逻辑（启停、暂停、超时、跳步、单步调试）在所有项目里都一样，
+// 而步的工艺内容每个项目都不同。把相同的部分固化成块，把不同的部分留在 CASE 里。
+//
+// 用法：
+//   CASE #step OF
+//      10:  #seqCondNext := #bTankHi;  #seqNext := 20;  #seqTo := 60.0;   // 进液到高液位，超时 60s
+//      20:  #seqCondNext := #bMixDone; #seqNext := 30;  #seqTo := 300.0;  // 搅拌 5min
+//   END_CASE;
+//   "FB_Seq_DB"(Start := ..., CondNext := #seqCondNext, NextStep := #seqNext, ...);
+//
+// 注意：不要用 TON 做步计时。TON 的 IN 一断就复位，暂停/保持就丢时间了。
+//       这里用累加，暂停时冻结，恢复后接着走。
+
+   VAR_INPUT
+      Start : Bool := FALSE;        // 上升沿：进入 StartStep 并开始步进
+      Stop : Bool := FALSE;         // 停止步进，当前步和计时都保留
+      Reset : Bool := FALSE;        // 回 0 步，清计时、完成位、报警
+      Abort : Bool := FALSE;        // 上升沿：无条件回 0 步（用于急停后的状态清理）
+      StepNext : Bool := FALSE;     // 上升沿：手动单步 / 跳步一次
+      JumpTo : Int := 0;            // 配合 StepNext，>0 时跳到该步
+      SingleStep : Bool := FALSE;   // TRUE：不自动走，必须按 StepNext
+      Pause : Bool := FALSE;        // TRUE：计时冻结、步不进
+      CondNext : Bool := FALSE;     // 当前步的转移条件（由 CASE 按步给定）
+      NextStep : Int := 0;          // 当前步的下一跳，0 = 结束（由 CASE 给定）
+      Timeout : Real := 0.0;        // 当前步超时秒数，0 = 不判超时
+      Ts : Real := 0.1;             // 采样周期 s，等于调用它的 OB 周期
+      StartStep : Int := 10;        // 启动后第一步
+      TimeoutMode : Int := 0;       // 0=只报警 1=跳 FaultStep 2=跳 NextStep
+      FaultStep : Int := 999;       // 故障步号
+   END_VAR
+
+   VAR_OUTPUT
+      StepNo : Int := 0;            // 当前步号，0 = 空闲/结束
+      StepTime : Real := 0.0;       // 当前步已走秒数（暂停不累加）
+      Running : Bool := FALSE;      // 正在步进
+      Done : Bool := FALSE;         // 流程正常走完（NextStep 给了 0）
+      StepChanged : Bool := FALSE;  // 本周期刚跳步，用来触发"进入动作"
+      TimeoutAlarm : Bool := FALSE; // 当前步超时
+      Fault : Bool := FALSE;        // 已进故障步
+      InPause : Bool := FALSE;      // 正在暂停
+   END_VAR
+
+   VAR
+      xStepPrev : Int := 0;
+      xStartPrev : Bool := FALSE;
+      xAbortPrev : Bool := FALSE;
+      xNextPrev : Bool := FALSE;
+      xCondPrev : Bool := FALSE;
+      xJump : Bool := FALSE;
+      xTarget : Int := 0;
+      xCondNow : Bool := FALSE;
+   END_VAR
+
+BEGIN
+   REGION Commands
+   // ---- 1. 复位优先 ----
+   IF #Reset THEN
+      #StepNo := 0;
+      #StepTime := 0.0;
+      #Running := FALSE;
+      #Done := FALSE;
+      #TimeoutAlarm := FALSE;
+      #Fault := FALSE;
+      #StepChanged := FALSE;
+      #InPause := FALSE;
+      #xStepPrev := 0;
+      #xCondPrev := FALSE;
+      #xStartPrev := #Start;
+      #xAbortPrev := #Abort;
+      #xNextPrev := #StepNext;
+      RETURN;
+   END_IF;
+
+   // ---- 2. 启动 / 中止（都取上升沿，按住按钮不会反复触发）----
+   IF #Start AND NOT #xStartPrev THEN
+      #StepNo := #StartStep;
+      #StepTime := 0.0;
+      #Running := TRUE;
+      #Done := FALSE;
+      #Fault := FALSE;
+      #TimeoutAlarm := FALSE;
+      #xCondPrev := FALSE;
+   END_IF;
+
+   IF #Abort AND NOT #xAbortPrev THEN
+      #StepNo := 0;
+      #StepTime := 0.0;
+      #Running := FALSE;
+      #Done := FALSE;
+      #Fault := FALSE;
+      #TimeoutAlarm := FALSE;
+      #xCondPrev := FALSE;
+   END_IF;
+
+   IF #Stop THEN
+      #Running := FALSE;
+   END_IF;
+
+   END_REGION
+
+   REGION Transitions
+   // ---- 3. 算这一步该不该跳 ----
+   // 手动跳步优先于自动转移；跳步后 xCondPrev 清掉，新步的条件要重新从"假"变"真"
+   // 才算成立，否则条件恰好一直为真的那几步会一个周期冲到底。
+   #xJump := FALSE;
+   #xTarget := #StepNo;
+
+   IF #StepNext AND NOT #xNextPrev THEN
+      IF #JumpTo > 0 THEN
+         #xJump := TRUE;
+         #xTarget := #JumpTo;
+      ELSE
+         #xJump := TRUE;
+         #xTarget := #NextStep;
+      END_IF;
+   ELSIF (#Running) AND (NOT #Pause) AND (NOT #SingleStep) THEN
+      IF #CondNext AND NOT #xCondPrev THEN
+         #xJump := TRUE;
+         #xTarget := #NextStep;
+      END_IF;
+   END_IF;
+
+   // ---- 4. 执行跳步 ----
+   IF #xJump THEN
+      IF #xTarget = 0 THEN
+         #StepNo := 0;
+         #Running := FALSE;
+         #Done := TRUE;
+      ELSE
+         #StepNo := #xTarget;
+      END_IF;
+      #StepTime := 0.0;
+      #TimeoutAlarm := FALSE;
+      #xCondPrev := FALSE;
+   END_IF;
+
+   END_REGION
+
+   REGION Timing
+   // ---- 5. 步计时：暂停冻结，跳步当拍不清零后的累加 ----
+   IF #Running AND (NOT #Pause) AND (NOT #xJump) THEN
+      #StepTime := #StepTime + #Ts;
+   END_IF;
+
+   // ---- 6. 超时 ----
+   // 只在"刚从没超时变成超时"那一拍动作一次，避免每周期重复跳步。
+   IF #Running AND (NOT #Pause) AND (NOT #xJump) THEN
+      IF (#Timeout > 0.0) AND (#StepTime > #Timeout) AND (NOT #TimeoutAlarm) THEN
+         #TimeoutAlarm := TRUE;
+         IF #TimeoutMode = 1 THEN
+            #StepNo := #FaultStep;
+            #StepTime := 0.0;
+            #Fault := TRUE;
+            #Running := FALSE;
+            #xCondPrev := FALSE;
+         ELSIF #TimeoutMode = 2 THEN
+            IF #NextStep = 0 THEN
+               #StepNo := 0;
+               #Running := FALSE;
+               #Done := TRUE;
+            ELSE
+               #StepNo := #NextStep;
+            END_IF;
+            #StepTime := 0.0;
+            #xCondPrev := FALSE;
+         END_IF;
+      END_IF;
+   END_IF;
+
+   END_REGION
+
+   REGION Publish
+   // ---- 7. 输出 ----
+   #StepChanged := (#StepNo <> #xStepPrev);
+   #InPause := #Running AND #Pause;
+   #xStepPrev := #StepNo;
+   #xStartPrev := #Start;
+   #xAbortPrev := #Abort;
+   #xNextPrev := #StepNext;
+
+   // 跳步当拍必须把条件记忆清成 FALSE。否则第 4 段刚清掉、这里又被 CondNext 写回 TRUE，
+   // 新步若条件恒真（比如"计时到"这类持续信号）就永远等不到上升沿，卡在那一步不动。
+   // "同一拍只跳一次"由第 3 段只算一次 xJump 保证，不会连着冲。
+   IF #xJump THEN
+      #xCondPrev := FALSE;
+   ELSE
+      #xCondPrev := #CondNext;
+   END_IF;
+   END_REGION
+END_FUNCTION_BLOCK

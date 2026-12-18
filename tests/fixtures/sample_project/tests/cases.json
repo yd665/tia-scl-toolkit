@@ -1,0 +1,68 @@
+{
+  "_说明": "scaffold 生成的用例骨架。用法见 references/testing.md",
+  "block": "FB_Motor",
+  "dt": 0.1,
+  "io": {},
+  "cases": [
+    {
+      "name": "故障时不允许启动",
+      "inputs": {
+        "Cmd": true,
+        "RunFB": false,
+        "Fault": true,
+        "Interlock": true,
+        "StartDelay": 2.0
+      },
+      "expect": {
+        "Out": false,
+        "Alarm": true,
+        "Ready": false
+      }
+    },
+    {
+      "name": "联锁不满足时不允许启动",
+      "inputs": {
+        "Cmd": true,
+        "RunFB": false,
+        "Fault": false,
+        "Interlock": false,
+        "StartDelay": 2.0
+      },
+      "expect": {
+        "Out": false,
+        "Alarm": false,
+        "Ready": false
+      }
+    },
+    {
+      "name": "条件满足时正常启动",
+      "inputs": {
+        "Cmd": true,
+        "RunFB": true,
+        "Fault": false,
+        "Interlock": true,
+        "StartDelay": 0.0
+      },
+      "expect": {
+        "Out": true,
+        "Alarm": false,
+        "Ready": true
+      }
+    },
+    {
+      "name": "断反馈时不认为在运行",
+      "inputs": {
+        "Cmd": true,
+        "RunFB": false,
+        "Fault": false,
+        "Interlock": true,
+        "StartDelay": 0.0
+      },
+      "expect": {
+        "Out": true,
+        "Running": false,
+        "Alarm": false
+      }
+    }
+  ]
+}

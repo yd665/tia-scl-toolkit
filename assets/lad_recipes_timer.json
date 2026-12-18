@@ -1,0 +1,145 @@
+{
+  "block": {
+    "name": "FB_TimerDemo",
+    "type": "FB",
+    "number": 203,
+    "comment": "定时器 + 算术 + 比较的完整示例。三个要点：\n1. timer 的 instance 自动在 Static 段声明为 TON_TIME/TP_TIME，不用手写\n2. timer 的 ET 不能悬空，没给变量时自动接悬空端（OpenCon），否则 TIA 报连接错误\n3. box 的 Card（基数）按实际 in1..inN 个数自动填，SrcType 等模板参数要显式给",
+    "interface": {
+      "input": [
+        {
+          "name": "Start",
+          "type": "Bool"
+        },
+        {
+          "name": "Setpoint",
+          "type": "Real"
+        },
+        {
+          "name": "DelayTime",
+          "type": "Time"
+        }
+      ],
+      "output": [
+        {
+          "name": "Done",
+          "type": "Bool"
+        },
+        {
+          "name": "Alarm",
+          "type": "Bool"
+        },
+        {
+          "name": "Result",
+          "type": "Real"
+        },
+        {
+          "name": "Ratio",
+          "type": "Real"
+        }
+      ],
+      "static": [
+        {
+          "name": "Acc",
+          "type": "Real"
+        }
+      ]
+    }
+  },
+  "networks": [
+    {
+      "title": "启动延时 5s 后置位完成位",
+      "logic": "#Start",
+      "out": {
+        "timer": {
+          "kind": "TON",
+          "instance": "T1",
+          "pt": "T#5s"
+        },
+        "coil": "#Done"
+      }
+    },
+    {
+      "title": "延时时间由外部给定",
+      "logic": "#Start",
+      "out": {
+        "timer": {
+          "kind": "TON",
+          "instance": "T2",
+          "pt": "#DelayTime",
+          "q": "#Alarm"
+        }
+      }
+    },
+    {
+      "title": "脉冲定时器 TP 驱动线圈",
+      "logic": {
+        "and": [
+          "#Start",
+          {
+            "not": "#Done"
+          }
+        ]
+      },
+      "out": {
+        "timer": {
+          "kind": "TP",
+          "instance": "T3",
+          "pt": "T#2s"
+        },
+        "coil": "#Alarm"
+      }
+    },
+    {
+      "title": "设定值加 1.5 写入 Result",
+      "out": {
+        "box": {
+          "name": "Add",
+          "tv": {
+            "SrcType": "Real"
+          },
+          "in": {
+            "in1": "#Setpoint",
+            "in2": 1.5
+          },
+          "out": {
+            "out": "#Result"
+          }
+        }
+      }
+    },
+    {
+      "title": "设定值除以 2 得到比例",
+      "out": {
+        "box": {
+          "name": "Div",
+          "tv": {
+            "SrcType": "Real"
+          },
+          "in": {
+            "in1": "#Setpoint",
+            "in2": 2.0
+          },
+          "out": {
+            "out": "#Ratio"
+          }
+        }
+      }
+    },
+    {
+      "title": "设定值等于 100 时报警",
+      "out": {
+        "box": {
+          "name": "Eq",
+          "tv": {
+            "SrcType": "Real"
+          },
+          "in": {
+            "in1": "#Setpoint",
+            "in2": 100.0
+          }
+        },
+        "coil": "#Alarm"
+      }
+    }
+  ]
+}

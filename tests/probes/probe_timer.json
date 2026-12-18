@@ -1,0 +1,145 @@
+{
+  "block": {
+    "name": "FB_LadTimerProbe",
+    "type": "FB",
+    "number": 202,
+    "comment": "技能自检用探针：定时器 TON/TP + 算术 Add/Div + 比较 Eq，只引用局部变量，不依赖任何 DB",
+    "interface": {
+      "input": [
+        {
+          "name": "Start",
+          "type": "Bool"
+        },
+        {
+          "name": "Setpoint",
+          "type": "Real"
+        },
+        {
+          "name": "DelayTime",
+          "type": "Time"
+        }
+      ],
+      "output": [
+        {
+          "name": "Done",
+          "type": "Bool"
+        },
+        {
+          "name": "Alarm",
+          "type": "Bool"
+        },
+        {
+          "name": "Result",
+          "type": "Real"
+        },
+        {
+          "name": "Ratio",
+          "type": "Real"
+        }
+      ],
+      "static": [
+        {
+          "name": "Acc",
+          "type": "Real"
+        }
+      ]
+    }
+  },
+  "networks": [
+    {
+      "title": "启动延时 5s 后置位完成位",
+      "logic": "#Start",
+      "out": {
+        "timer": {
+          "kind": "TON",
+          "instance": "T1",
+          "pt": "T#5s"
+        },
+        "coil": "#Done"
+      }
+    },
+    {
+      "title": "延时时间由外部给定",
+      "logic": "#Start",
+      "out": {
+        "timer": {
+          "kind": "TON",
+          "instance": "T2",
+          "pt": "#DelayTime",
+          "q": "#Alarm"
+        }
+      }
+    },
+    {
+      "title": "脉冲定时器 TP 驱动线圈",
+      "logic": {
+        "and": [
+          "#Start",
+          {
+            "not": "#Done"
+          }
+        ]
+      },
+      "out": {
+        "timer": {
+          "kind": "TP",
+          "instance": "T3",
+          "pt": "T#2s"
+        },
+        "coil": "#Alarm"
+      }
+    },
+    {
+      "title": "设定值加 1.5 写入 Result",
+      "out": {
+        "box": {
+          "name": "Add",
+          "tv": {
+            "SrcType": "Real"
+          },
+          "in": {
+            "in1": "#Setpoint",
+            "in2": 1.5
+          },
+          "out": {
+            "out": "#Result"
+          }
+        }
+      }
+    },
+    {
+      "title": "设定值除以 2 得到比例",
+      "out": {
+        "box": {
+          "name": "Div",
+          "tv": {
+            "SrcType": "Real"
+          },
+          "in": {
+            "in1": "#Setpoint",
+            "in2": 2.0
+          },
+          "out": {
+            "out": "#Ratio"
+          }
+        }
+      }
+    },
+    {
+      "title": "设定值等于 100 时报警",
+      "out": {
+        "box": {
+          "name": "Eq",
+          "tv": {
+            "SrcType": "Real"
+          },
+          "in": {
+            "in1": "#Setpoint",
+            "in2": 100.0
+          }
+        },
+        "coil": "#Alarm"
+      }
+    }
+  ]
+}

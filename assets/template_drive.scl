@@ -1,0 +1,191 @@
+FUNCTION_BLOCK "FB_Drive"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+
+// 变频器 / 伺服通过 PROFINET 标准报文 1（PZD-2/2）控制。
+// 只做代码层：拼 STW1 控制字、解析 ZSW1 状态字、给诊断码。
+// 报文选型、GSD 安装、IP 与设备名、I/O 地址都在 TIA 硬件组态里做，代码碰不到。
+//
+// 三个最容易踩的坑，这个块替你兜住：
+//   1. 停机发 16#047E，不能发 0。发 0 会同时拉掉 OFF2/OFF3，驱动器一直卡在"禁止合闸"。
+//   2. 故障应答必须是上升沿，按住不放驱动器不认（这里做成 5 个周期的脉冲）。
+//   3. 16#4000 是参考转速 p2000，不是 16384 转。转速必须按 p2000 折算。
+//
+// 用法：输出侧 STW1 -> %QW 起始字，NSOLL -> 下一个字；输入侧反过来接。
+//       多台变频器用多重背景，把这个块放进设备 UDT。
+
+   VAR_INPUT
+      Run : Bool := FALSE;              // 启动命令
+      StopMode : Int := 0;              // 0=OFF1 按斜坡停 1=OFF2 自由停 2=OFF3 快停
+      ResetFault : Bool := FALSE;       // 故障应答（内部取上升沿，自动 5 拍脉冲）
+      SpeedSp : Real := 0.0;            // 转速设定，正数；方向由 Reverse 定
+      Reverse : Bool := FALSE;          // 反向（置 STW1 位 11，不是给负转速）
+      RefSpeed : Real := 1500.0;        // 参考转速（变频器 p2000），对应 16#4000
+      Zsw1In : Word := 16#0;            // 状态字 1
+      Zsw2In : Word := 16#0;            // 状态字 2，SINAMICS 里是故障号
+      NistIn : Int := 0;                // 实际转速，标幺 -16384..16384
+      Ts : Real := 0.1;                 // 采样周期 s
+      ReadyTimeout : Real := 10.0;      // 上电后等"就绪"的最长时间 s，0 = 不监视
+      Reset : Bool := FALSE;            // 清诊断
+   END_VAR
+
+   VAR_OUTPUT
+      Stw1 : Word := 16#047E;           // 控制字 1
+      Nsoll : Int := 0;                 // 转速设定字
+      Ready : Bool := FALSE;            // 就绪（ZSW1 位 0 和位 1 都为 1）
+      OperEnabled : Bool := FALSE;      // 运行使能（ZSW1 位 2）
+      Fault : Bool := FALSE;            // 驱动器故障（ZSW1 位 3）
+      Alarm : Bool := FALSE;            // 驱动器报警（ZSW1 位 7）
+      FaultCode : Word := 16#0;         // 故障号（来自 ZSW2）
+      SpeedAct : Real := 0.0;           // 实际转速 rpm
+      State : Int := 0;                 // 0=停止 1=就绪 2=运行 3=故障
+      ErrMsg : Int := 0;                // 诊断码，见块尾注释
+      InFault : Bool := FALSE;          // 处于故障锁定，需复位后才能再启动
+   END_VAR
+
+   VAR
+      xResetPrev : Bool := FALSE;
+      xPulse : Int := 0;
+      xRunEff : Bool := FALSE;
+      xT : Real := 0.0;
+      xReadySeen : Bool := FALSE;
+      xSp : Real := 0.0;
+   END_VAR
+
+BEGIN
+   REGION Reset
+   // ---- 1. 复位 ----
+   IF #Reset THEN
+      #xT := 0.0;
+      #xReadySeen := FALSE;
+      #ErrMsg := 0;
+      #State := 0;
+      RETURN;
+   END_IF;
+
+   END_REGION
+
+   REGION ParseStatus
+   // ---- 2. 状态字解析（先算，后面拼控制字要用 Fault）----
+   #Ready := #Zsw1In.%X0 AND #Zsw1In.%X1;
+   #OperEnabled := #Zsw1In.%X2;
+   #Fault := #Zsw1In.%X3;
+   #Alarm := #Zsw1In.%X7;
+   #FaultCode := #Zsw2In;
+
+   // ---- 3. 故障应答脉冲 ----
+   // 驱动器只认上升沿。按住复位按钮不放，故障永远清不掉——这是现场最常见的"复位没反应"。
+   IF #ResetFault AND NOT #xResetPrev THEN
+      #xPulse := 5;
+   END_IF;
+   #xResetPrev := #ResetFault;
+
+   // ---- 4. 故障锁定 ----
+   // 故障期间不给 ON 命令，必须先复位。避免"复位了但启动命令还在"导致反复跳故障。
+   IF #Fault THEN
+      #InFault := TRUE;
+   ELSIF NOT #ResetFault THEN
+      #InFault := FALSE;
+   END_IF;
+
+   #xRunEff := #Run;
+   IF #InFault THEN
+      #xRunEff := FALSE;
+   END_IF;
+
+   END_REGION
+
+   REGION ControlWord
+   // ---- 5. 拼控制字 1 ----
+   // 16#047E = 位 1,2,3,4,5,6,10 置位、位 0 清零 = 就绪待机。
+   // 停机必须回到这个值，不能发 0（见块头说明）。
+   #Stw1 := 16#047E;
+
+   IF #StopMode = 1 THEN
+      #Stw1.%X1 := FALSE;               // OFF2 自由停车
+   END_IF;
+   IF #StopMode = 2 THEN
+      #Stw1.%X2 := FALSE;               // OFF3 快速停车
+   END_IF;
+   IF #xRunEff AND (#StopMode = 0) THEN
+      #Stw1.%X0 := TRUE;                // ON/OFF1
+   END_IF;
+   IF #Reverse THEN
+      #Stw1.%X11 := TRUE;               // 反向
+   END_IF;
+   IF #xPulse > 0 THEN
+      #Stw1.%X7 := TRUE;                // 故障应答
+      #xPulse := #xPulse - 1;
+   END_IF;
+
+   // ---- 6. 转速设定按 p2000 折算 ----
+   #xSp := #SpeedSp;
+   IF #xSp < 0.0 THEN
+      #xSp := 0.0 - #xSp;               // 方向交给位 11，值取绝对值
+   END_IF;
+   IF #RefSpeed > 0.0 THEN
+      #Nsoll := REAL_TO_INT(#xSp * 16384.0 / #RefSpeed);
+   ELSE
+      #Nsoll := 0;
+   END_IF;
+   IF #Nsoll > 16384 THEN
+      #Nsoll := 16384;
+   END_IF;
+
+   // ---- 7. 实际转速 ----
+   IF #RefSpeed > 0.0 THEN
+      #SpeedAct := INT_TO_REAL(#NistIn) * #RefSpeed / 16384.0;
+   ELSE
+      #SpeedAct := 0.0;
+   END_IF;
+
+   // ---- 8. 上电就绪监视 ----
+   IF NOT #xReadySeen THEN
+      #xT := #xT + #Ts;
+      IF #Ready THEN
+         #xReadySeen := TRUE;
+         #xT := 0.0;
+      END_IF;
+   END_IF;
+
+   END_REGION
+
+   REGION Diagnostics
+   // ---- 9. 状态与诊断 ----
+   IF #Fault THEN
+      #State := 3;
+   ELSIF #OperEnabled THEN
+      #State := 2;
+   ELSIF #Ready THEN
+      #State := 1;
+   ELSE
+      #State := 0;
+   END_IF;
+
+   #ErrMsg := 0;
+   IF #Fault THEN
+      #ErrMsg := 1;                     // 驱动器报故障，看 FaultCode
+   ELSIF #Zsw1In = 16#0 THEN
+      // 状态字整字为 0 —— 驱动器待机时至少会置位 0/1，全 0 就是没报文。
+      // 这一条必须排在 OFF2/OFF3 检查之前：没通讯时位 4/5 当然也是 0，
+      // 先判它们会把"网线掉了"误报成"急停被按下"，现场会去查错地方。
+      #ErrMsg := 4;
+   ELSIF (#ReadyTimeout > 0.0) AND (NOT #xReadySeen) AND (#xT > #ReadyTimeout) THEN
+      #ErrMsg := 4;                     // 有报文但一直不就绪：主回路没上电或参数没下装
+   ELSIF NOT #Zsw1In.%X4 THEN
+      #ErrMsg := 5;                     // OFF2 被断开：急停链或安全门没闭合
+   ELSIF NOT #Zsw1In.%X5 THEN
+      #ErrMsg := 6;                     // OFF3 被断开：快停输入有效
+   ELSIF #Zsw1In.%X6 THEN
+      #ErrMsg := 2;                     // 禁止合闸：ON 位必须先回 0 再给 1
+   END_IF;
+   END_REGION
+END_FUNCTION_BLOCK
+
+// ErrMsg 速查
+//   0 正常
+//   1 驱动器故障（ZSW1 位 3），故障号见 FaultCode
+//   2 禁止合闸（ZSW1 位 6）：ON 位没有先回到 0，或上一轮 OFF2/OFF3 没恢复
+//   4 没通讯（状态字全 0）或等就绪超时：查设备名/IP/网线/主回路
+//   5 OFF2 被断开（ZSW1 位 4 = 0）：急停 / 安全门
+//   6 OFF3 被断开（ZSW1 位 5 = 0）：快停信号有效

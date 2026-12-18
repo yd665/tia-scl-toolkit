@@ -1,0 +1,10 @@
+// Title: 跨块双线圈哨兵 C（显式豁免）
+// Version: 1.0   2026-12-13   小爪   @allow-dual-coil 豁免验证
+FUNCTION_BLOCK "FB_CoilC"
+VAR_INPUT
+   Manual : Bool;
+END_VAR
+BEGIN
+   //@allow-dual-coil 这个块故意和 A/B 抢 Q0.0，用来验证豁免标记生效
+   %Q0.0 := Manual;
+END_FUNCTION_BLOCK

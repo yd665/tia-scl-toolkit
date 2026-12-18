@@ -1,0 +1,62 @@
+//===============================================================================
+//  Block      : 50_FC_DeviceCycle.scl
+//  Purpose    : 设备调度：把 DB_IO 的字段接到设备块参数，逻辑全在设备块里
+//  Author     : 待填写
+//  Created    : 2026-12-11
+//  Tested by  : scaffold 自检：多重背景调用
+//  Revision   : 0.1
+//===============================================================================
+//-------------------------------------------------------------------------------
+// 这一层只接线。任何 IF / 比较 / 运算都不该出现在这里。
+// 如果发现自己在这层写逻辑，说明该逻辑属于设备块或工艺块。
+//-------------------------------------------------------------------------------
+
+FUNCTION "FC_DeviceCycle" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+BEGIN
+   REGION DeviceCalls
+   // ---- 1号输送电机 ----
+   "DB_Dev".M01(
+      Cmd        := "DB_IO".M01Cmd,
+      RunFB      := "DB_IO".M01RunFB,
+      Fault      := "DB_IO".M01Fault,
+      Interlock  := "DB_IO".SysReady,
+      StartDelay := "DB_Params".MotorStartDelay,
+      Out        => "DB_IO".M01Out,
+      Running    => "DB_IO".M01Running,
+      Alarm      => "DB_IO".M01Alarm,
+      Ready      => "DB_IO".M01Ready);
+
+   // ---- 1号进料阀 ----
+   "DB_Dev".V01(
+      CmdOpen    := "DB_IO".V01CmdOpen,
+      CmdClose   := "DB_IO".V01CmdClose,
+      OpenedFB   := "DB_IO".V01OpenedFB,
+      ClosedFB   := "DB_IO".V01ClosedFB,
+      Fault      := FALSE,
+      Interlock  := "DB_IO".SysReady,
+      StrokeTime := "DB_Params".ValveStrokeTime,
+      OutOpen    => "DB_IO".V01Open,
+      OutClose   => "DB_IO".V01Close,
+      Opened     => "DB_IO".V01Opened,
+      Closed     => "DB_IO".V01Closed,
+      Alarm      => "DB_IO".V01Alarm,
+      Ready      => "DB_IO".V01Ready);
+
+   // ---- 1号推料气缸 ----
+   "DB_Dev".C01(
+      CmdExtend  := "DB_IO".C01CmdExtend,
+      WorkFB     := "DB_IO".C01WorkFB,
+      HomeFB     := "DB_IO".C01HomeFB,
+      Fault      := FALSE,
+      Interlock  := "DB_IO".SysReady,
+      StrokeTime := "DB_Params".CylStrokeTime,
+      Out        => "DB_IO".C01Out,
+      Extended   => "DB_IO".C01Extended,
+      Retracted  => "DB_IO".C01Retracted,
+      Alarm      => "DB_IO".C01Alarm,
+      Ready      => "DB_IO".C01Ready);
+   END_REGION
+
+END_FUNCTION

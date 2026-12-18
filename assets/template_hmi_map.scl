@@ -1,0 +1,254 @@
+//===============================================================================
+// Title:            DB_HMI + FC_HMI_Map —— 触摸屏接口层模板
+// Comment/Function: 屏只连 DB_HMI；PLC 侧统一做脉冲化、限幅、回差、状态回填。
+//                   本文件可直接改名套用，把字段换成你的工程。
+// Author:           tia-scl-toolkit
+//-------------------------------------------------------------------------------
+// Version  | Date       | Author | Changes applied
+//----------|------------|--------|-----------------------------------------------
+// v1.0.0   | 2026-12-11 | toolkit| 初始版本
+// v1.1.0   | 2026-12-11 | toolkit| 去项目化：示例从具体工艺改为通用输送单元
+//===============================================================================
+//
+// 设计要点（四条，违反任意一条都会在换屏/交接时爆雷）：
+//
+//   1. 屏只访问 DB_HMI 一个块。不碰 DB_IO / DB_Status / DB_Params。
+//   2. 命令区在 PLC 侧转单周期脉冲。屏按钮是置位型还是点动型，PLC 不关心。
+//   3. 设定值在 PLC 侧 LIMIT 限幅 + 回差。屏上能输入任何东西，包括负数。
+//   4. 状态区只写不读，报警区同时给 Bool 和 Word（老屏/第三方屏按位读）。
+//
+// 下面的例子用通用的"输送单元"：模式 + 启停 + 温度设定 + 一台电机。
+// 换成你的设备时改字段名和量程，结构不要动。
+//===============================================================================
+
+
+//-------------------------------------------------------------------------------
+// 1. 屏接口块：屏上组态的变量全部指向这里，别的地方一律不引用
+//-------------------------------------------------------------------------------
+DATA_BLOCK "DB_HMI"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+   NON_RETAIN
+   STRUCT
+      // ===== 命令区（屏 → PLC）=====
+      // 全部由 FC_HMI_Map 转脉冲，逻辑层只看 DB_Params 的 *Pulse
+      CmdMode        : Int;             // 0=停 1=自动 2=手动
+      CmdStart       : Bool;
+      CmdStop        : Bool;
+      CmdReset       : Bool;
+      CmdMotorMan    : Bool;            // 手动模式下直接控制电机
+      CmdSpeedMan    : Real;            // 手动速度 0~100 %
+
+      // ===== 设定值区（屏 → PLC）=====
+      // 全部由 FC_HMI_Map 做 LIMIT，逻辑层只看 DB_Params
+      SetTempSP      : Real;            // 目标温度 ℃
+      SetTempHi      : Real;            // 超温阈值 ℃（自动保证 > SP + 回差）
+      SetSpeed       : Real;            // 自动速度 %
+      SetStartDelay  : Real;            // 启动确认延时 s
+
+      // ===== 状态区（PLC → 屏，只读）=====
+      // 只做"内部值 → 显示值"的搬运，屏上不做任何运算
+      StsMode        : Int;
+      StsTempSP      : Real;
+      StsTempHi      : Real;
+      StsSpeed       : Real;
+      StsTemp        : Real;            // 实测温度 ℃
+      StsTempOK      : Bool;            // 温度信号有效
+      StsMotorRun    : Bool;
+      StsMotorReady  : Bool;
+      StsIoSource    : Int;             // 0=实机 1=测试注入（只显示，不可操作）
+
+      // ===== 报警区（PLC → 屏）=====
+      AlmAny         : Bool;            // 任一报警，驱动屏上总报警灯
+      AlmEStop       : Bool;
+      AlmSensorFault : Bool;
+      AlmTempHigh    : Bool;
+      AlmMotorFault  : Bool;
+      AlmWord1       : Word;            // 汇总字 1，位定义见下方
+      AlmWord2       : Word;            // 汇总字 2，留给扩展
+   END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+
+// 报警字位定义（写进 HMI 契约表，屏侧按位做文本列表）
+//   AlmWord1.0  急停
+//   AlmWord1.1  传感器断线
+//   AlmWord1.2  超温
+//   AlmWord1.3  设备故障
+//   AlmWord1.4  通讯故障
+//   AlmWord1.5  动作超时
+//   AlmWord1.6  预留
+//   AlmWord1.7  预留
+
+
+//-------------------------------------------------------------------------------
+// 2. 参数块：屏来的值经脉冲化/限幅后落到这里，逻辑层只引用本块
+//-------------------------------------------------------------------------------
+DATA_BLOCK "DB_Params"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+   NON_RETAIN
+   STRUCT
+      Mode         : Int;               // 当前模式
+      StartPulse   : Bool;              // 启动单周期脉冲
+      StopPulse    : Bool;              // 停止单周期脉冲
+      ResetPulse   : Bool;              // 复位单周期脉冲
+      MotorMan     : Bool;              // 手动电机命令（已跟随模式）
+      SpeedMan     : Real;              // 已限幅 0~100
+      TempSP       : Real;              // 已限幅
+      TempHi       : Real;              // 已限幅且保证回差
+      Speed        : Real;              // 已限幅
+      StartDelay   : Time;              // 已限幅
+   END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+
+
+//-------------------------------------------------------------------------------
+// 3. 映射 FC：命令脉冲化 + 设定值限幅 + 状态回填 + 报警汇总
+//    调用位置：OB1 中排在 FC_IO_Map 之后、工艺块之前
+//-------------------------------------------------------------------------------
+FUNCTION "FC_HMI_Map" : Void
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+VAR_TEMP
+   prevStart : Bool;
+   prevStop  : Bool;
+   prevReset : Bool;
+   w1        : Word;
+END_VAR
+VAR CONSTANT
+   // 限幅上下界，改这里就等于改全工程，不要在逻辑里散落魔法数字
+   TEMP_SP_MIN  : Real := 0.0;
+   TEMP_SP_MAX  : Real := 120.0;
+   TEMP_HI_MIN  : Real := 10.0;
+   TEMP_HI_MAX  : Real := 150.0;
+   TEMP_HYST    : Real := 5.0;      // 超温回差。小于这个值会反复报警/消警
+   SPEED_MIN    : Real := 0.0;
+   SPEED_MAX    : Real := 100.0;
+   DELAY_MIN    : Real := 0.0;      // 秒
+   DELAY_MAX    : Real := 60.0;
+END_VAR
+BEGIN
+
+   // ---- 3.1 模式：直接跟随，但只在变化时写，避免每周期刷 DB ----
+   IF "DB_HMI".CmdMode <> "DB_Params".Mode THEN
+      "DB_Params".Mode := "DB_HMI".CmdMode;
+   END_IF;
+
+   // ---- 3.2 命令：转单周期脉冲 ----
+   // 屏按钮不管是"点动型"还是"置位型"，到这里都变成 1 个扫描周期。
+   // 不转换的话，屏上按住 3 秒等于按住期间逻辑每周期都收到"启动"，
+   // 换一块屏行为就变了，老代码全废。
+   "DB_Params".StartPulse := "DB_HMI".CmdStart AND NOT #prevStart;
+   "DB_Params".StopPulse  := "DB_HMI".CmdStop  AND NOT #prevStop;
+   "DB_Params".ResetPulse := "DB_HMI".CmdReset AND NOT #prevReset;
+   #prevStart := "DB_HMI".CmdStart;
+   #prevStop  := "DB_HMI".CmdStop;
+   #prevReset := "DB_HMI".CmdReset;
+
+   // ---- 3.3 设定值：限幅 + 回差 ----
+   "DB_Params".TempSP := LIMIT(MN := #TEMP_SP_MIN, IN := "DB_HMI".SetTempSP, MX := #TEMP_SP_MAX);
+
+   // 先算最小允许的报警阈值，再用它当上界 —— 回差由结构保证，不靠人记得
+   "DB_Params".TempHi := LIMIT(MN := "DB_Params".TempSP + #TEMP_HYST,
+                               IN := "DB_HMI".SetTempHi,
+                               MX := #TEMP_HI_MAX);
+
+   "DB_Params".Speed    := LIMIT(MN := #SPEED_MIN, IN := "DB_HMI".SetSpeed,    MX := #SPEED_MAX);
+   "DB_Params".SpeedMan := LIMIT(MN := #SPEED_MIN, IN := "DB_HMI".CmdSpeedMan, MX := #SPEED_MAX);
+
+   // 手动命令只在手动模式下有效。这样"切到自动后手动按钮还被按着"不会打架。
+   "DB_Params".MotorMan := "DB_HMI".CmdMotorMan AND ("DB_Params".Mode = 2);
+
+   // 时间类参数：屏上给秒（Real），这里换成 Time
+   "DB_Params".StartDelay := REAL_TO_TIME(
+      LIMIT(MN := #DELAY_MIN, IN := "DB_HMI".SetStartDelay, MX := #DELAY_MAX));
+
+   // ---- 3.4 状态回填：内部 → 显示，一行一个，不做运算 ----
+   "DB_HMI".StsMode       := "DB_Params".Mode;
+   "DB_HMI".StsTempSP     := "DB_Params".TempSP;
+   "DB_HMI".StsTempHi     := "DB_Params".TempHi;
+   "DB_HMI".StsSpeed      := "DB_Params".Speed;
+   "DB_HMI".StsTemp       := "DB_IO".Temp;
+   "DB_HMI".StsTempOK     := "DB_IO".TempOK;
+   "DB_HMI".StsMotorRun   := "DB_IO".M01Running;
+   "DB_HMI".StsMotorReady := "DB_IO".M01Ready;
+   "DB_HMI".StsIoSource   := "DB_Status".IoSource;
+
+   // ---- 3.5 报警：Bool 给新屏，Word 给老屏/第三方屏 ----
+   "DB_HMI".AlmEStop       := "DB_Alarms".EStopAlarm;
+   "DB_HMI".AlmSensorFault := "DB_Alarms".TempSensorFault;
+   "DB_HMI".AlmTempHigh    := "DB_Alarms".TempHigh;
+   "DB_HMI".AlmMotorFault  := "DB_Alarms".M01FaultAlarm;
+   "DB_HMI".AlmAny         := "DB_Alarms".AnyAlarm;
+
+   // TEMP 先清零再累积，同周期内合法
+   #w1 := WORD#16#0000;
+   IF "DB_Alarms".EStopAlarm      THEN #w1 := #w1 OR WORD#16#0001; END_IF;
+   IF "DB_Alarms".TempSensorFault THEN #w1 := #w1 OR WORD#16#0002; END_IF;
+   IF "DB_Alarms".TempHigh        THEN #w1 := #w1 OR WORD#16#0004; END_IF;
+   IF "DB_Alarms".M01FaultAlarm   THEN #w1 := #w1 OR WORD#16#0008; END_IF;
+   IF "DB_Alarms".ComFault        THEN #w1 := #w1 OR WORD#16#0010; END_IF;
+   IF "DB_Alarms".ActionTimeout   THEN #w1 := #w1 OR WORD#16#0020; END_IF;
+   "DB_HMI".AlmWord1 := #w1;
+
+END_FUNCTION
+
+
+//===============================================================================
+// OB1 调用顺序（这个顺序本身是设计的一部分，不要随意调换）
+//===============================================================================
+//
+//   // 1 采集原始值：实机路径或测试注入路径，二选一
+//   IF "DB_Params".SimMode THEN
+//      "FC_SimRaw"();           // 测试注入
+//   ELSE
+//      "FC_IO_ReadRaw"();       // 实机
+//   END_IF;
+//
+//   // 2 量程换算 + 断线检测，永远无分支
+//   "FC_IO_Map"();
+//
+//   // 3 HMI 输入 → 内部参数（脉冲化、限幅、回差）
+//   "FC_HMI_Map"();
+//
+//   // 4 设备与工艺：只读 DB_IO / DB_Params，只写 DB_IO 的命令位
+//   // 设备调度是 FB，调用必须挂实例 DB
+//   "DB_Dev"();
+//
+//   // 5 报警汇总
+//   "FC_Alarm"();
+//
+//   // 6 逻辑输出 → 物理输出（含注入期间禁止输出）
+//   "FC_IO_Write"();
+//
+//===============================================================================
+// HMI 契约表（新建项目先填这张表，再动手写程序）
+//===============================================================================
+//
+// | 变量         | 地址                 | 类型 | 方向   | 权限   | 范围     | 默认  | 说明           |
+// |--------------|----------------------|------|--------|--------|----------|-------|----------------|
+// | CmdMode      | DB_HMI.CmdMode       | Int  | 屏→PLC | 操作员 | 0/1/2    | 0     | 0停1自动2手动  |
+// | SetTempSP    | DB_HMI.SetTempSP     | Real | 屏→PLC | 工程师 | 0~120    | 60.0  | 目标温度 ℃     |
+// | SetTempHi    | DB_HMI.SetTempHi     | Real | 屏→PLC | 工程师 | SP+5~150 | 80.0  | 超温阈值 ℃     |
+// | SetSpeed     | DB_HMI.SetSpeed      | Real | 屏→PLC | 工程师 | 0~100    | 70.0  | 自动速度 %     |
+// | StsTemp      | DB_HMI.StsTemp       | Real | PLC→屏 | 只读   | —        | —     | 实测温度 ℃     |
+// | StsMotorRun  | DB_HMI.StsMotorRun   | Bool | PLC→屏 | 只读   | —        | —     | 电机运行中     |
+// | AlmWord1     | DB_HMI.AlmWord1      | Word | PLC→屏 | 只读   | —        | —     | 报警位见上     |
+//
+// 这张表的价值：换屏、换项目、交接时，所有差异都在这一张表里，不用翻程序。
+//
+//===============================================================================
+// 常见错误（每条都在现场出过事）
+//===============================================================================
+//
+//   屏直接绑输出位          → 屏能改输出，绕过全部联锁
+//   设定值不限幅            → 屏上输错一个数，设备跑飞
+//   阈值没回差              → 反复报警/消警，操作员会把报警音关掉，然后真出事
+//   命令不转脉冲            → 换屏后行为变化，老代码全废
+//   工程量换算做在屏上      → 换屏要重做一遍，且数值口径两套
+//   报警只有 Bool           → 第三方屏接不了，只能加中间继电器
+//   手动命令不判模式        → 切自动后手动按钮仍生效，两套命令打架
+//
+//===============================================================================

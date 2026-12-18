@@ -1,0 +1,120 @@
+//===============================================================================
+//  Block      : 31_FC_IO.scl
+//  Purpose    : IO 映射层：实机／仿真两条输入路径 + 无分支映射 + 输出唯一出口
+//  Author     : 待填写
+//  Created    : 2026-12-11
+//  Tested by  : scaffold 自检：仿真路径端到端
+//  Revision   : 0.1
+//===============================================================================
+//-------------------------------------------------------------------------------
+// 数据流：
+//    %I/%IW  →  [FC_IO_ReadRaw]  →  DB_Raw  →  [FC_IO_Map]  →  DB_IO  →  工艺层
+//                    ↑
+//              测试时换成 [FC_SimRaw]
+//
+// 三条铁律：
+//   1. 映射层（FC_IO_Map）永远无分支。要区分实机和仿真，在"谁填 DB_Raw"这一层换，
+//      不在映射层里加 IF。加了 IF 就不再能对着点表逐行核对。
+//   2. 物理地址只出现在这个文件里。工艺块引用 DB_IO，不引用 %I。
+//   3. 输出只有一个出口（FC_IO_Write）。注入期间禁止接管输出。
+//-------------------------------------------------------------------------------
+
+FUNCTION "FC_IO_ReadRaw" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+BEGIN
+   // 实机路径：一行一个点。不要在这里做任何逻辑判断。
+   // ---- DI ----
+   "DB_Raw".BtnStart := %I0.0;
+   "DB_Raw".BtnStop := %I0.1;
+   "DB_Raw".EStop := %I0.2;
+   "DB_Raw".M01RunFB := %I0.3;
+   "DB_Raw".M01Fault := %I0.4;
+   "DB_Raw".V01OpenedFB := %I0.5;
+   "DB_Raw".V01ClosedFB := %I0.6;
+   "DB_Raw".C01WorkFB := %I0.7;
+   "DB_Raw".C01HomeFB := %I1.0;
+   "DB_Raw".SysReady := %I1.1;
+
+   // ---- AI ----
+   "DB_Raw".TempRaw := %IW64;
+END_FUNCTION
+
+
+// ---- FC_SimRaw：测试注入路径（仿真时把 DB_Sim 搬进 DB_Raw） ----
+FUNCTION "FC_SimRaw" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+BEGIN
+   // 测试路径：把 DB_Sim 的值搬进 DB_Raw。
+   // 必须"只搬一次"。每周期都搬的话，手改的注入值会被立刻覆盖，
+   // 现场调试时会以为程序不响应。
+   IF NOT "DB_Sim".Initialized THEN
+      // ---- DI ----
+      "DB_Raw".BtnStart := "DB_Sim".BtnStart;
+      "DB_Raw".BtnStop := "DB_Sim".BtnStop;
+      "DB_Raw".EStop := "DB_Sim".EStop;
+      "DB_Raw".M01RunFB := "DB_Sim".M01RunFB;
+      "DB_Raw".M01Fault := "DB_Sim".M01Fault;
+      "DB_Raw".V01OpenedFB := "DB_Sim".V01OpenedFB;
+      "DB_Raw".V01ClosedFB := "DB_Sim".V01ClosedFB;
+      "DB_Raw".C01WorkFB := "DB_Sim".C01WorkFB;
+      "DB_Raw".C01HomeFB := "DB_Sim".C01HomeFB;
+      "DB_Raw".SysReady := "DB_Sim".SysReady;
+
+      // ---- AI：按工程量填，这里换算回码值 ----
+      "DB_Raw".TempRaw := "FC_EngToRaw"(Eng := "DB_Sim".Eng_TempRaw,
+                                          EngLo := 0.0, EngHi := 100.0);
+
+      "DB_Sim".Initialized := TRUE;   // ← 只搬一次，之后不再覆盖
+   END_IF;
+END_FUNCTION
+
+
+// ---- FC_IO_Map：无分支映射（每周期跑一次，不许写 IF 工艺） ----
+FUNCTION "FC_IO_Map" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+BEGIN
+   // 映射层：永远无分支。每一行都能对着点表核对。
+   // ---- DI：常闭点在这里取反，只取一次 ----
+   "DB_IO".BtnStart := "DB_Raw".BtnStart;
+   "DB_IO".BtnStop := NOT "DB_Raw".BtnStop;   // 常闭
+   "DB_IO".EStop := NOT "DB_Raw".EStop;   // 常闭
+   "DB_IO".M01RunFB := "DB_Raw".M01RunFB;
+   "DB_IO".M01Fault := "DB_Raw".M01Fault;
+   "DB_IO".V01OpenedFB := "DB_Raw".V01OpenedFB;
+   "DB_IO".V01ClosedFB := "DB_Raw".V01ClosedFB;
+   "DB_IO".C01WorkFB := "DB_Raw".C01WorkFB;
+   "DB_IO".C01HomeFB := "DB_Raw".C01HomeFB;
+   "DB_IO".SysReady := "DB_Raw".SysReady;
+
+   // ---- AI：换算 + 有效性 ----
+   "DB_IO".TempRaw := "FC_AnalogToEng"(Raw := "DB_Raw".TempRaw,
+                                    EngLo := 0.0, EngHi := 100.0);
+   "DB_IO".TempRawOK := "FC_AnalogOK"(Raw := "DB_Raw".TempRaw);
+END_FUNCTION
+
+
+// ---- FC_IO_Write：输出唯一出口（DB_IO 命令位 -> %Q） ----
+FUNCTION "FC_IO_Write" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+BEGIN
+   // 输出唯一出口。
+   // 仿真注入期间禁止接管输出：假输入配真输出是最危险的状态组合，
+   // 现场设备会按你以为在测的逻辑动起来。
+   "DB_Status".OutInhibited := "DB_Params".SimMode;
+
+   IF NOT "DB_Status".OutInhibited THEN
+      // ---- DO ----
+      %Q0.0 := "DB_IO".M01Out;
+      %Q0.1 := "DB_IO".V01Open;
+      %Q0.2 := "DB_IO".V01Close;
+      %Q0.3 := "DB_IO".C01Out;
+
+      // ---- AO：工程量 → 码值 ----
+      %QW80 := "FC_EngToRaw"(Eng := "DB_IO".HeatOut,
+                                      EngLo := 0.0, EngHi := 100.0);
+   END_IF;
+END_FUNCTION

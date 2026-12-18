@@ -1,0 +1,107 @@
+// ============================================================================
+// edge_cases：质量门自身的回归盲区用例。每一块对应一个"错误结果曾被当成正确"的
+// 缺陷（2026-12 审计发现），改 scl2py.py / run_tests.py 必须保证这里全过。
+// 这里没有工艺，只有语义边界。
+// ============================================================================
+
+// ---- 整数除法：PascalCase 命名 ----
+// 审计缺陷 1：类型表键大小写不一致，UpperA / UpperB 查不到类型，
+// 7/2 生成 3.5（PLC 是 3.0），静默假值。lowera / lowerb 当时是对的，
+// 所以测试命名必须覆盖两种写法。
+FUNCTION_BLOCK "FB_DivCase"
+VERSION : 0.1
+   VAR_INPUT
+      Fire : Bool;
+   END_VAR
+   VAR_OUTPUT
+      RUpper : Real;
+      RLower : Real;
+      RChain : Real;
+      RGroup : Real;
+      RDb : Real;
+   END_VAR
+   VAR
+      UpperA : Int;
+      UpperB : Int;
+      lowera : Int;
+      lowerb : Int;
+      ChainA : Int;
+      SumA : Int;
+      SumB : Int;
+   END_VAR
+BEGIN
+   IF #Fire THEN
+      #UpperA := 7;
+      #UpperB := 2;
+      #lowera := 7;
+      #lowerb := 2;
+      #ChainA := 8;
+      #SumA := 3;
+      #SumB := 4;
+
+      // 期望全 3.0（整数除法截断），不是 3.5
+      #RUpper := #UpperA / #UpperB;
+      #RLower := #lowera / #lowerb;
+      #RChain := #ChainA / #UpperA / #UpperB;      // (8/7)=1 → 1/2=0
+      #RGroup := (#SumA + #SumB) / #UpperB;        // 7/2 = 3
+
+      // DB 整数字段相除也要截断
+      "DB_EdgeNum".NumA := 7;
+      "DB_EdgeNum".NumB := 2;
+      #RDb := "DB_EdgeNum".NumA / "DB_EdgeNum".NumB;
+   END_IF;
+END_FUNCTION_BLOCK
+
+
+// ---- 字内位访问：DWord 高位保护 ----
+// 审计缺陷 2：_set_bit 硬掩 16 位，DWORD#16#FFFF0000 改第 20 位后变 0。
+// Word / DWord 的写入与读取都要按各自位宽处理。
+FUNCTION_BLOCK "FB_BitWidth"
+VERSION : 0.1
+   VAR_INPUT
+      Fire : Bool;
+   END_VAR
+   VAR_OUTPUT
+      BitOk : Bool;
+   END_VAR
+   VAR
+      LocalWord : Word;
+   END_VAR
+BEGIN
+   IF #Fire THEN
+      "DB_EdgeNum".BigWord := DWORD#16#FFFF0000;
+      "DB_EdgeNum".BigWord.%X20 := TRUE;          // 位 20 本来就是 1，高位必须保住
+      "DB_EdgeNum".SmallWord := WORD#16#0000;
+      "DB_EdgeNum".SmallWord.%X3 := TRUE;         // 期望 16#0008
+      #LocalWord := WORD#16#0000;
+      #LocalWord.%X5 := TRUE;                     // 期望 16#0020
+
+      #BitOk := "DB_EdgeNum".BigWord.%X20 AND ("DB_EdgeNum".SmallWord = 16#0008)
+                AND (#LocalWord = 16#0020);
+   END_IF;
+END_FUNCTION_BLOCK
+
+
+// ---- FC 返回值断言 ----
+// 审计缺陷 7：run_tests 对标量返回值做 `key not in got` 直接 TypeError，
+// FC 的返回值根本没法写进 expect。
+FUNCTION "FC_EdgeQuad" : Real
+VERSION : 0.1
+   VAR_INPUT
+      In : Real;
+   END_VAR
+BEGIN
+   #FC_EdgeQuad := #In * 4.0;
+END_FUNCTION
+
+
+DATA_BLOCK "DB_EdgeNum"
+VERSION : 0.1
+   STRUCT
+      NumA : Int;
+      NumB : Int;
+      BigWord : DWord;
+      SmallWord : Word;
+   END_STRUCT;
+BEGIN
+END_DATA_BLOCK

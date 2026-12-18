@@ -1,0 +1,15 @@
+// ============================================================
+// Title   : temp_stateful 哨兵辅助 FB
+// 版本    : 1.0
+// 变更记录: 2026-12-16 初版
+// ============================================================
+FUNCTION_BLOCK "FB_Helper"
+VERSION : 0.1
+   VAR_INPUT
+      X : Int;
+   END_VAR
+   BEGIN
+      REGION Body
+         #X := #X;
+      END_REGION
+   END_FUNCTION_BLOCK

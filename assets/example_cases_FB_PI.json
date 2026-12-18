@@ -1,0 +1,55 @@
+{
+  "block": "FB_PI",
+  "dt": 0.1,
+  "cases": [
+    {
+      "name": "未使能时输出压到下限、积分清零",
+      "inputs": {"Enable": false, "PVOK": true, "SP": 50.0, "PV": 40.0,
+                 "Kp": 2.0, "Ti": 0.0, "Ts": 0.1, "OutMin": 0.0, "OutMax": 100.0},
+      "expect": {"Out": 0.0, "Sat": false, "Err": 0.0}
+    },
+    {
+      "name": "纯比例：Err=10 Kp=2 输出 20",
+      "inputs": {"Enable": true, "PVOK": true, "SP": 50.0, "PV": 40.0,
+                 "Kp": 2.0, "Ti": 0.0, "Ts": 0.1, "OutMin": 0.0, "OutMax": 100.0},
+      "expect": {"Out": 20.0, "Sat": false}
+    },
+    {
+      "name": "正饱和：Kp=20 时应限幅到 OutMax 并置 Sat",
+      "inputs": {"Enable": true, "PVOK": true, "SP": 50.0, "PV": 40.0,
+                 "Kp": 20.0, "Ti": 0.0, "Ts": 0.1, "OutMin": 0.0, "OutMax": 100.0},
+      "expect": {"Out": 100.0, "Sat": true}
+    },
+    {
+      "name": "负饱和：反作用时应限幅到 OutMin",
+      "inputs": {"Enable": true, "PVOK": true, "SP": 30.0, "PV": 40.0,
+                 "Kp": 2.0, "Ti": 0.0, "Ts": 0.1, "OutMin": 0.0, "OutMax": 100.0},
+      "expect": {"Out": 0.0, "Sat": true}
+    },
+    {
+      "name": "测量坏值时保持上一周期输出",
+      "seq": [
+        {"inputs": {"Enable": true, "PVOK": true, "SP": 50.0, "PV": 40.0,
+                    "Kp": 2.0, "Ti": 0.0, "Ts": 0.1, "OutMin": 0.0, "OutMax": 100.0},
+         "expect": {"Out": 20.0}},
+        {"inputs": {"Enable": true, "PVOK": false, "SP": 50.0, "PV": 99.0,
+                    "Kp": 2.0, "Ti": 0.0, "Ts": 0.1, "OutMin": 0.0, "OutMax": 100.0},
+         "expect": {"Out": 20.0}}
+      ]
+    },
+    {
+      "name": "积分累积：Ti=10 时连续 5 周期输出递增",
+      "seq": [
+        {"inputs": {"Enable": true, "PVOK": true, "SP": 50.0, "PV": 40.0,
+                    "Kp": 1.0, "Ti": 10.0, "Ts": 0.1, "OutMin": 0.0, "OutMax": 100.0},
+         "expect": {"Out": 10.1}},
+        {"inputs": {"Enable": true, "PVOK": true, "SP": 50.0, "PV": 40.0,
+                    "Kp": 1.0, "Ti": 10.0, "Ts": 0.1, "OutMin": 0.0, "OutMax": 100.0},
+         "expect": {"Out": 10.2}},
+        {"inputs": {"Enable": true, "PVOK": true, "SP": 50.0, "PV": 40.0,
+                    "Kp": 1.0, "Ti": 10.0, "Ts": 0.1, "OutMin": 0.0, "OutMax": 100.0},
+         "expect": {"Out": 10.3}}
+      ]
+    }
+  ]
+}

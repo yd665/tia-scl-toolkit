@@ -1,0 +1,647 @@
+{
+  "schemaVersion": 1,
+  "libraryDir": "assets/blocks",
+  "entries": [
+    {
+      "id": "fb-drive",
+      "name": "FB_Drive",
+      "version": "0.1",
+      "kind": "FUNCTION_BLOCK",
+      "file": "FB_Drive.scl",
+      "blocks": [
+        "FB_Drive"
+      ],
+      "pins": {
+        "inputs": [
+          {
+            "name": "Run",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "StopMode",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "ResetFault",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "SpeedSp",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "Reverse",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "RefSpeed",
+            "type": "Real",
+            "init": "1500.0"
+          },
+          {
+            "name": "Zsw1In",
+            "type": "Word",
+            "init": "16#0"
+          },
+          {
+            "name": "Zsw2In",
+            "type": "Word",
+            "init": "16#0"
+          },
+          {
+            "name": "NistIn",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "Ts",
+            "type": "Real",
+            "init": "0.1"
+          },
+          {
+            "name": "ReadyTimeout",
+            "type": "Real",
+            "init": "10.0"
+          },
+          {
+            "name": "Reset",
+            "type": "Bool",
+            "init": "FALSE"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Stw1",
+            "type": "Word",
+            "init": "16#047E"
+          },
+          {
+            "name": "Nsoll",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "Ready",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "OperEnabled",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "Fault",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "Alarm",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "FaultCode",
+            "type": "Word",
+            "init": "16#0"
+          },
+          {
+            "name": "SpeedAct",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "State",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "ErrMsg",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "InFault",
+            "type": "Bool",
+            "init": "FALSE"
+          }
+        ],
+        "inouts": [],
+        "statics": [
+          {
+            "name": "xResetPrev",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "xPulse",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "xRunEff",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "xT",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "xReadySeen",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "xSp",
+            "type": "Real",
+            "init": "0.0"
+          }
+        ]
+      },
+      "deps": [],
+      "sha256": "b836076c8701e11e7f4e12fde83b881e2727999a471c6a76f286f31f7e6789eb",
+      "bytes": 7262,
+      "lines": 191,
+      "description": "变频器 / 伺服通过 PROFINET 标准报文 1（PZD-2/2）控制。 只做代码层：拼 STW1 控制字、解析 ZSW1 状态字、给诊断码。"
+    },
+    {
+      "id": "fb-pid",
+      "name": "FB_PID",
+      "version": "0.1",
+      "kind": "FUNCTION_BLOCK",
+      "file": "FB_PID.scl",
+      "blocks": [
+        "FB_PID"
+      ],
+      "pins": {
+        "inputs": [
+          {
+            "name": "Run",
+            "type": "Bool",
+            "init": "TRUE"
+          },
+          {
+            "name": "Auto",
+            "type": "Bool",
+            "init": "TRUE"
+          },
+          {
+            "name": "Reset",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "SP",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "PV",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "ManOut",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "Kp",
+            "type": "Real",
+            "init": "2.0"
+          },
+          {
+            "name": "Ti",
+            "type": "Real",
+            "init": "20.0"
+          },
+          {
+            "name": "Td",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "TdLag",
+            "type": "Real",
+            "init": "2.0"
+          },
+          {
+            "name": "Ts",
+            "type": "Real",
+            "init": "0.1"
+          },
+          {
+            "name": "DeadBand",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "OutMax",
+            "type": "Real",
+            "init": "100.0"
+          },
+          {
+            "name": "OutMin",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "PvFilt",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "DOnPv",
+            "type": "Bool",
+            "init": "TRUE"
+          },
+          {
+            "name": "Track",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "TrackVal",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "FeedFwd",
+            "type": "Real",
+            "init": "0.0"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "Out",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "P",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "I",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "D",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "Err",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "SatHi",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "SatLo",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "InAuto",
+            "type": "Bool",
+            "init": "FALSE"
+          }
+        ],
+        "inouts": [],
+        "statics": [
+          {
+            "name": "xDt",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "xPvF",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "xPvPrev",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "xErrPrev",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "xDPv",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "xI",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "xD",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "xRaw",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "xFirst",
+            "type": "Bool",
+            "init": "TRUE"
+          }
+        ]
+      },
+      "deps": [],
+      "sha256": "f0de6dcba94ad152cc430357331932556afc6588ee07fc90a8d1227ccc48169b",
+      "bytes": 6947,
+      "lines": 212,
+      "description": "通用连续 PID 控制器（位置式）。不用工艺对象 PID_Compact，纯代码实现， 因此可以被 scl2py 转译成 Python 在闭环仿真里验证，也能直接 Openness 导入。"
+    },
+    {
+      "id": "fb-seq",
+      "name": "FB_Seq",
+      "version": "0.1",
+      "kind": "FUNCTION_BLOCK",
+      "file": "FB_Seq.scl",
+      "blocks": [
+        "FB_Seq"
+      ],
+      "pins": {
+        "inputs": [
+          {
+            "name": "Start",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "Stop",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "Reset",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "Abort",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "StepNext",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "JumpTo",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "SingleStep",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "Pause",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "CondNext",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "NextStep",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "Timeout",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "Ts",
+            "type": "Real",
+            "init": "0.1"
+          },
+          {
+            "name": "StartStep",
+            "type": "Int",
+            "init": "10"
+          },
+          {
+            "name": "TimeoutMode",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "FaultStep",
+            "type": "Int",
+            "init": "999"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "StepNo",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "StepTime",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "Running",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "Done",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "StepChanged",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "TimeoutAlarm",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "Fault",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "InPause",
+            "type": "Bool",
+            "init": "FALSE"
+          }
+        ],
+        "inouts": [],
+        "statics": [
+          {
+            "name": "xStepPrev",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "xStartPrev",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "xAbortPrev",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "xNextPrev",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "xCondPrev",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "xJump",
+            "type": "Bool",
+            "init": "FALSE"
+          },
+          {
+            "name": "xTarget",
+            "type": "Int",
+            "init": "0"
+          },
+          {
+            "name": "xCondNow",
+            "type": "Bool",
+            "init": "FALSE"
+          }
+        ]
+      },
+      "deps": [],
+      "sha256": "633f1ad98f625e1e2b80cc8cd0155397b57025e238c3d8774328a046d92d4ddf",
+      "bytes": 7096,
+      "lines": 197,
+      "description": "通用多步顺序控制骨架。它只管\"现在第几步、走了多久、该不该走下一步\"， 每一步具体干什么、什么条件算走完，由调用者在 CASE 里按步号给 CondNext/NextStep。"
+    },
+    {
+      "id": "hmi-map",
+      "name": "FC_HMI_Map",
+      "version": "0.1",
+      "kind": "FUNCTION",
+      "file": "HMI_Map.scl",
+      "blocks": [
+        "FC_HMI_Map",
+        "DB_HMI",
+        "DB_Params"
+      ],
+      "pins": {
+        "inputs": [],
+        "outputs": [],
+        "inouts": [],
+        "statics": [
+          {
+            "name": "prevStart",
+            "type": "Bool",
+            "init": ""
+          },
+          {
+            "name": "prevStop",
+            "type": "Bool",
+            "init": ""
+          },
+          {
+            "name": "prevReset",
+            "type": "Bool",
+            "init": ""
+          },
+          {
+            "name": "w1",
+            "type": "Word",
+            "init": ""
+          },
+          {
+            "name": "TEMP_SP_MIN",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "TEMP_SP_MAX",
+            "type": "Real",
+            "init": "120.0"
+          },
+          {
+            "name": "TEMP_HI_MIN",
+            "type": "Real",
+            "init": "10.0"
+          },
+          {
+            "name": "TEMP_HI_MAX",
+            "type": "Real",
+            "init": "150.0"
+          },
+          {
+            "name": "TEMP_HYST",
+            "type": "Real",
+            "init": "5.0"
+          },
+          {
+            "name": "SPEED_MIN",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "SPEED_MAX",
+            "type": "Real",
+            "init": "100.0"
+          },
+          {
+            "name": "DELAY_MIN",
+            "type": "Real",
+            "init": "0.0"
+          },
+          {
+            "name": "DELAY_MAX",
+            "type": "Real",
+            "init": "60.0"
+          }
+        ]
+      },
+      "deps": [],
+      "sha256": "1cf4403122e80ca6cb6c58ee2c579fc70a45628f490b5d3c4ed5c2e097b1b606",
+      "bytes": 12449,
+      "lines": 254,
+      "description": "本文件可直接改名套用，把字段换成你的工程。 ----------|------------|--------|-----------------------------------------------"
+    }
+  ]
+}

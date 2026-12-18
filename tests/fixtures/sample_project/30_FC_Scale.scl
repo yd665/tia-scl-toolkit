@@ -1,0 +1,69 @@
+//===============================================================================
+//  Block      : 30_FC_Scale.scl
+//  Purpose    : 模拟量换算与有效性判断，被 IO 映射层调用
+//  Author     : 待填写
+//  Created    : 2026-12-11
+//  Tested by  : scaffold 自检：量程端点值
+//  Revision   : 0.1
+//===============================================================================
+//-------------------------------------------------------------------------------
+// 为什么要单独成块：换算公式里 27648 这个数会出现在每一路模拟量上。
+// 写死在映射层里，改一次要改 N 处，且每处都是一个魔数。
+//-------------------------------------------------------------------------------
+
+FUNCTION "FC_AnalogToEng" : Real
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+   Raw    : Int;
+   EngLo  : Real;
+   EngHi  : Real;
+END_VAR
+VAR CONSTANT
+   RAW_SPAN : Real := 27648.0;   // 0~20mA / 0~10V 的满量程码值
+END_VAR
+BEGIN
+   // 线性换算：码值 → 工程量
+   "FC_AnalogToEng" := (INT_TO_REAL(#Raw) / #RAW_SPAN) * (#EngHi - #EngLo) + #EngLo;
+END_FUNCTION
+
+
+// ---- FC_AnalogOK：模拟量有效性（断线/超量程判坏点） ----
+FUNCTION "FC_AnalogOK" : Bool
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+   Raw : Int;
+END_VAR
+VAR CONSTANT
+   UNDER_RANGE : Int := -4864;    // 低于此值视为断线
+   OVER_RANGE  : Int := 32511;    // 高于此值视为超量程
+END_VAR
+BEGIN
+   // 断线/超量程判断。注意：这里只报"信号是否可信"，不决定工艺怎么处理，
+   // 工艺层拿到 OK=FALSE 后该保持、该停机、该报警，由工艺层决定。
+   "FC_AnalogOK" := (#Raw >= #UNDER_RANGE) AND (#Raw <= #OVER_RANGE);
+END_FUNCTION
+
+
+// ---- FC_EngToRaw：工程量反算回码值（给仿真注入用） ----
+FUNCTION "FC_EngToRaw" : Int
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+   Eng   : Real;
+   EngLo : Real;
+   EngHi : Real;
+END_VAR
+VAR CONSTANT
+   RAW_SPAN : Real := 27648.0;
+END_VAR
+BEGIN
+   // 反向换算：工程量 → 码值。输出（AO）和仿真注入都用它。
+   // 分母 EngHi - EngLo 为 0 的情况由参数校验保证不会出现（见 00_方案说明.md）。
+   IF (#EngHi - #EngLo) = 0.0 THEN
+      "FC_EngToRaw" := 0;
+      RETURN;
+   END_IF;
+   "FC_EngToRaw" := REAL_TO_INT((#Eng - #EngLo) / (#EngHi - #EngLo) * #RAW_SPAN);
+END_FUNCTION

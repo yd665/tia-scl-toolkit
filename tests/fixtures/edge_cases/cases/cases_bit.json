@@ -1,0 +1,11 @@
+{
+  "block": "FB_BitWidth",
+  "dt": 0.1,
+  "cases": [
+    {
+      "name": "DWord 位访问不丢高 16 位，Word 按 16 位写",
+      "inputs": {"Fire": true},
+      "expect": {"BitOk": true}
+    }
+  ]
+}

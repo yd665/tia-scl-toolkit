@@ -1,0 +1,57 @@
+//===============================================================================
+//  Block      : 60_FC_Alarm.scl
+//  Purpose    : 报警汇总：逐位采集 + 任意报警 + 位压缩字
+//  Author     : 待填写
+//  Created    : 2026-12-11
+//  Tested by  : scaffold 自检：报警位映射
+//  Revision   : 0.1
+//===============================================================================
+//-------------------------------------------------------------------------------
+// 三层结构，顺序不能反：
+//   Collect   逐条采集（每条报警一行，能对着报警表核对）
+//   Aggregate 求任意报警（给联锁和 HMI 总灯用）
+//   PackWord  压成字（给 HMI 一次读走，省通讯）
+//
+// 报警不在这里"判断"：判断在设备块和工艺块里，这里只做收集。
+// 如果在收集层看到 IF 条件，说明该条件应该回到工艺层去写。
+//-------------------------------------------------------------------------------
+
+FUNCTION "FC_Alarm" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+BEGIN
+   REGION Collect
+      "DB_Alarms".EStopAlarm := "DB_IO".EStop;   // 急停按下
+      "DB_Alarms".M01FaultAlarm := "DB_IO".M01Alarm;   // 1号电机故障
+      "DB_Alarms".M01NoFeedBack := "DB_IO".M01Cmd AND NOT "DB_IO".M01RunFB AND NOT "DB_IO".M01Fault;   // 1号电机给了命令但无运行反馈
+      "DB_Alarms".V01SensorFault := "DB_IO".V01Alarm;   // 1号阀到位传感器冲突或行程超时
+      "DB_Alarms".C01SensorFault := "DB_IO".C01Alarm;   // 1号气缸传感器冲突或动作超时
+      "DB_Alarms".TempSensorFault := NOT "DB_IO".TempRawOK;   // 温度信号断线或超量程
+   END_REGION
+
+   REGION Aggregate
+      "DB_Alarms".AnyAlarm := "DB_Alarms".EStopAlarm OR "DB_Alarms".M01FaultAlarm OR "DB_Alarms".M01NoFeedBack OR "DB_Alarms".V01SensorFault OR "DB_Alarms".C01SensorFault OR "DB_Alarms".TempSensorFault;
+   END_REGION
+
+   REGION PackWord
+      "DB_Alarms".AlarmWord := WORD#16#0000;
+      IF "DB_Alarms".EStopAlarm THEN
+         "DB_Alarms".AlarmWord.0 := TRUE;
+      END_IF;
+      IF "DB_Alarms".M01FaultAlarm THEN
+         "DB_Alarms".AlarmWord.1 := TRUE;
+      END_IF;
+      IF "DB_Alarms".M01NoFeedBack THEN
+         "DB_Alarms".AlarmWord.2 := TRUE;
+      END_IF;
+      IF "DB_Alarms".V01SensorFault THEN
+         "DB_Alarms".AlarmWord.3 := TRUE;
+      END_IF;
+      IF "DB_Alarms".C01SensorFault THEN
+         "DB_Alarms".AlarmWord.4 := TRUE;
+      END_IF;
+      IF "DB_Alarms".TempSensorFault THEN
+         "DB_Alarms".AlarmWord.5 := TRUE;
+      END_IF;
+   END_REGION
+END_FUNCTION

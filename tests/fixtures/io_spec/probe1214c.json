@@ -1,0 +1,331 @@
+{
+  "project": "CPU 1214C DC/DC/DC (V4.4) -- fixture, exported 2026-12-13",
+  "projectName": "ProbeCPU",
+  "devices": [
+    {
+      "device": "0",
+      "type": "System:Device.S71200",
+      "items": [
+        {
+          "name": "PROFINET 接口_1",
+          "type": "",
+          "position": "32768",
+          "addresses": [
+            {
+              "io": "Diagnosis",
+              "start": -1,
+              "length": 0
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "端口_1",
+          "type": "",
+          "position": "32769",
+          "addresses": [
+            {
+              "io": "Diagnosis",
+              "start": -1,
+              "length": 0
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "HSC_1",
+          "type": "",
+          "position": "16",
+          "addresses": [
+            {
+              "io": "Input",
+              "start": 1000,
+              "length": 32
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "HSC_2",
+          "type": "",
+          "position": "17",
+          "addresses": [
+            {
+              "io": "Input",
+              "start": 1004,
+              "length": 32
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "HSC_3",
+          "type": "",
+          "position": "18",
+          "addresses": [
+            {
+              "io": "Input",
+              "start": 1008,
+              "length": 32
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "HSC_4",
+          "type": "",
+          "position": "19",
+          "addresses": [
+            {
+              "io": "Input",
+              "start": 1012,
+              "length": 32
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "HSC_5",
+          "type": "",
+          "position": "20",
+          "addresses": [
+            {
+              "io": "Input",
+              "start": 1016,
+              "length": 32
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "HSC_6",
+          "type": "",
+          "position": "21",
+          "addresses": [
+            {
+              "io": "Input",
+              "start": 1020,
+              "length": 32
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "AI 2_1",
+          "type": "",
+          "position": "2",
+          "addresses": [
+            {
+              "io": "Input",
+              "start": 64,
+              "length": 32
+            }
+          ],
+          "channels": [
+            {
+              "io": "Input",
+              "number": 0,
+              "type": "Analog"
+            },
+            {
+              "io": "Input",
+              "number": 1,
+              "type": "Analog"
+            }
+          ]
+        },
+        {
+          "name": "DI 14/DQ 10_1",
+          "type": "",
+          "position": "1",
+          "addresses": [
+            {
+              "io": "Input",
+              "start": 0,
+              "length": 16
+            },
+            {
+              "io": "Output",
+              "start": 0,
+              "length": 16
+            }
+          ],
+          "channels": [
+            {
+              "io": "Input",
+              "number": 0,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 1,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 2,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 3,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 4,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 5,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 6,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 7,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 8,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 9,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 10,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 11,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 12,
+              "type": "Digital"
+            },
+            {
+              "io": "Input",
+              "number": 13,
+              "type": "Digital"
+            },
+            {
+              "io": "Output",
+              "number": 0,
+              "type": "Digital"
+            },
+            {
+              "io": "Output",
+              "number": 1,
+              "type": "Digital"
+            },
+            {
+              "io": "Output",
+              "number": 2,
+              "type": "Digital"
+            },
+            {
+              "io": "Output",
+              "number": 3,
+              "type": "Digital"
+            },
+            {
+              "io": "Output",
+              "number": 4,
+              "type": "Digital"
+            },
+            {
+              "io": "Output",
+              "number": 5,
+              "type": "Digital"
+            },
+            {
+              "io": "Output",
+              "number": 6,
+              "type": "Digital"
+            },
+            {
+              "io": "Output",
+              "number": 7,
+              "type": "Digital"
+            },
+            {
+              "io": "Output",
+              "number": 8,
+              "type": "Digital"
+            },
+            {
+              "io": "Output",
+              "number": 9,
+              "type": "Digital"
+            }
+          ]
+        },
+        {
+          "name": "Pulse_1",
+          "type": "",
+          "position": "32",
+          "addresses": [
+            {
+              "io": "Output",
+              "start": 1000,
+              "length": 16
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "Pulse_2",
+          "type": "",
+          "position": "33",
+          "addresses": [
+            {
+              "io": "Output",
+              "start": 1002,
+              "length": 16
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "Pulse_3",
+          "type": "",
+          "position": "34",
+          "addresses": [
+            {
+              "io": "Output",
+              "start": 1004,
+              "length": 16
+            }
+          ],
+          "channels": []
+        },
+        {
+          "name": "Pulse_4",
+          "type": "",
+          "position": "35",
+          "addresses": [
+            {
+              "io": "Output",
+              "start": 1006,
+              "length": 16
+            }
+          ],
+          "channels": []
+        }
+      ]
+    }
+  ]
+}

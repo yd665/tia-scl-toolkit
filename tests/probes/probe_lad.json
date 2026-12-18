@@ -1,0 +1,54 @@
+{
+  "_comment": "结构探针：只引用物理地址和字面量，不碰任何 DB 变量。编译若报错，一定是 XML 结构问题。",
+  "_covers": "Address access / LiteralConstant access / Contact(常开+常闭) / Coil / SCoil / RCoil / O 门 / Eq / Lt / Move / 与门串联展开",
+
+  "block": {
+    "name": "FC_LadProbe",
+    "type": "FC",
+    "number": 900,
+    "comment": "lad2xml 结构探针，验证通过后可删除"
+  },
+
+  "networks": [
+    {
+      "title": "N1 常开触点 → 线圈",
+      "logic": "%I0.0",
+      "out": {"coil": "%Q0.0"}
+    },
+    {
+      "title": "N2 常闭触点 → 线圈",
+      "logic": {"not": "%I0.1"},
+      "out": {"coil": "%Q0.1"}
+    },
+    {
+      "title": "N3 两个比较并联 → 置位线圈",
+      "logic": {"or": [
+        {"eq": ["%IW96", 100], "type": "Int"},
+        {"lt": ["%ID100", 3.5], "type": "Real"}
+      ]},
+      "out": {"coil": "%Q0.2", "kind": "set"}
+    },
+    {
+      "title": "N4 常开触点 → 复位线圈",
+      "logic": "%I0.2",
+      "out": {"coil": "%Q0.3", "kind": "reset"}
+    },
+    {
+      "title": "N5 无条件 MOVE 字面量",
+      "out": {"move": {"src": 27648, "dst": "%QW128"}}
+    },
+    {
+      "title": "N6 三个触点串联（与门靠连线展开，不用 A 指令）",
+      "logic": {"and": ["%I0.3", {"not": "%I0.4"}, "%I0.5"]},
+      "out": {"coil": "%Q0.4"}
+    },
+    {
+      "title": "N7 串联套并联（(A 或 B) 且 C）",
+      "logic": {"and": [
+        {"or": ["%I0.6", "%I0.7"]},
+        "%I1.0"
+      ]},
+      "out": {"coil": "%Q0.5"}
+    }
+  ]
+}

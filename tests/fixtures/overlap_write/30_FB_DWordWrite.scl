@@ -1,0 +1,6 @@
+// Title: 字/位重叠写哨兵 —— 双字写 %QD68
+// Version: 1.0   2026-12-13   建立 E8 位区间重叠哨兵
+FUNCTION_BLOCK "FB_DWordWrite"
+BEGIN
+   %QD68 := 250;
+END_FUNCTION_BLOCK

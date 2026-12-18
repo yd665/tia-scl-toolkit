@@ -1,0 +1,6 @@
+// Title: IO 映射层哨兵（按命名豁免）
+// Version: 1.0   2026-12-13   小爪   _IO 命名豁免验证
+FUNCTION "FC_IO_Write" : Void
+BEGIN
+   %Q0.0 := TRUE;
+END_FUNCTION

@@ -1,0 +1,7 @@
+FUNCTION_BLOCK "FB_New"
+   VAR_INPUT
+      Start : Bool;
+   END_VAR
+BEGIN
+   ;
+END_FUNCTION_BLOCK

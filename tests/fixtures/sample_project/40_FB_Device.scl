@@ -1,0 +1,166 @@
+//===============================================================================
+//  Block      : 40_FB_Device.scl
+//  Purpose    : 设备块：电机 / 阀 / 气缸，每种一个 FB，实例在 DB_Dev
+//  Author     : 待填写
+//  Created    : 2026-12-11
+//  Tested by  : scaffold 自检：各块基本时序
+//  Revision   : 0.1
+//===============================================================================
+//===============================================================================
+//  FB_Motor：单向电机。故障优先，联锁其次，命令最后。
+//
+//  优先级不是写出来的顺序，是逻辑结构决定的：
+//    Alarm := Fault                     故障就是故障，无条件
+//    Ready := Interlock AND NOT Fault   联锁只影响"能不能启动"
+//    Out   := Cmd AND Ready             命令只在允许时才生效
+//  Starter 期间 Running 不成立，用来区分"命令给了"和"真转起来了"。
+//===============================================================================
+FUNCTION_BLOCK "FB_Motor"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+   Cmd        : Bool;      // 运行命令
+   RunFB      : Bool;      // 运行反馈
+   Fault      : Bool;      // 故障
+   Interlock  : Bool;      // 联锁允许
+   StartDelay : Time;      // 启动确认延时
+END_VAR
+VAR_OUTPUT
+   Out     : Bool;         // 接触器输出
+   Running : Bool;         // 已确认运行
+   Alarm   : Bool;         // 报警
+   Ready   : Bool;         // 可启动
+END_VAR
+VAR
+   StartTimer : TON_TIME;
+END_VAR
+BEGIN
+   REGION ExecuteCommands
+      #Alarm := #Fault;
+      #Ready := #Interlock AND NOT #Fault;
+      #Out   := #Cmd AND #Ready;
+   END_REGION
+
+   REGION UpdateInternalState
+      #StartTimer(IN := #Out, PT := #StartDelay);
+      // 运行时反馈没跟上，说明接触器没吸合或反馈回路断线
+      #Running := #RunFB AND #Out;
+   END_REGION
+
+   REGION PublishStatus
+      // 输出已在 VAR_OUTPUT，无需额外搬运
+   END_REGION
+END_FUNCTION_BLOCK
+
+
+//===============================================================================
+//  FB_Valve：开关阀。开优先于关（安全侧），两端到位反馈互斥判断。
+//===============================================================================
+FUNCTION_BLOCK "FB_Valve"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+   CmdOpen   : Bool;
+   CmdClose  : Bool;
+   OpenedFB  : Bool;
+   ClosedFB  : Bool;
+   Fault     : Bool;
+   Interlock : Bool;
+   StrokeTime : Time;      // 阀行程超时
+END_VAR
+VAR_OUTPUT
+   OutOpen  : Bool;
+   OutClose : Bool;
+   Opened   : Bool;
+   Closed   : Bool;
+   Alarm    : Bool;
+   Ready    : Bool;
+END_VAR
+VAR
+   StrokeTimer : TON_TIME;
+END_VAR
+BEGIN
+   REGION ExecuteCommands
+      #Alarm   := #Fault;
+      #Ready   := #Interlock AND NOT #Fault;
+      // 开优先：两个命令同时来时开阀是安全侧
+      #OutOpen  := #CmdOpen AND #Ready;
+      #OutClose := #CmdClose AND #Ready AND NOT #CmdOpen;
+   END_REGION
+
+   REGION UpdateInternalState
+      #Opened := #OpenedFB;
+      #Closed := #ClosedFB;
+      // 两个到位同时为 1 是传感器故障，不是"都在位"
+      IF #OpenedFB AND #ClosedFB THEN
+         #Alarm := TRUE;
+      END_IF;
+
+      // 给了命令、过了行程时间还没到位 → 阀卡住。
+      // 计时条件是"命令成立且对应到位未成立"，到位就自动复位，不用手动清。
+      #StrokeTimer(IN := (#OutOpen AND NOT #OpenedFB)
+                       OR (#OutClose AND NOT #ClosedFB),
+                   PT := #StrokeTime);
+      IF #StrokeTimer.Q THEN
+         #Alarm := TRUE;
+      END_IF;
+   END_REGION
+
+   REGION PublishStatus
+   END_REGION
+END_FUNCTION_BLOCK
+
+
+//===============================================================================
+//  FB_Cylinder：单电控气缸。缩回是弹簧复位，所以"不伸出"就是缩回。
+//===============================================================================
+FUNCTION_BLOCK "FB_Cylinder"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+   CmdExtend  : Bool;
+   WorkFB     : Bool;      // 工作位传感器
+   HomeFB     : Bool;      // 原位传感器
+   Fault      : Bool;
+   Interlock  : Bool;
+   StrokeTime : Time;      // 动作超时
+END_VAR
+VAR_OUTPUT
+   Out       : Bool;       // 电磁阀
+   Extended  : Bool;
+   Retracted : Bool;
+   Alarm     : Bool;
+   Ready     : Bool;
+END_VAR
+VAR
+   StrokeTimer : TON_TIME;
+END_VAR
+BEGIN
+   REGION ExecuteCommands
+      #Alarm := #Fault;
+      #Ready := #Interlock AND NOT #Fault;
+      #Out   := #CmdExtend AND #Ready;
+   END_REGION
+
+   REGION UpdateInternalState
+      #Extended  := #WorkFB;
+      #Retracted := #HomeFB;
+
+      // 给了伸出命令，超时还没到工作位 → 报警。
+      // 用命令本身而不是输出做起点，这样联锁切掉时不会误报超时。
+      #StrokeTimer(IN := #CmdExtend AND NOT #WorkFB, PT := #StrokeTime);
+      IF #StrokeTimer.Q THEN
+         #Alarm := TRUE;
+      END_IF;
+
+      // 两个传感器同时为 1 → 传感器故障
+      IF #WorkFB AND #HomeFB THEN
+         #Alarm := TRUE;
+      END_IF;
+   END_REGION
+
+   REGION PublishStatus
+   END_REGION
+END_FUNCTION_BLOCK
+
+

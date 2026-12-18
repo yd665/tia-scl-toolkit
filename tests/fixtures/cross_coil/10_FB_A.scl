@@ -1,0 +1,9 @@
+// Title: 跨块双线圈哨兵 A
+// Version: 1.0   2026-12-13   小爪   建立 E8 哨兵
+FUNCTION_BLOCK "FB_CoilA"
+VAR_INPUT
+   Start : Bool;
+END_VAR
+BEGIN
+   %Q0.0 := Start;
+END_FUNCTION_BLOCK

@@ -1,0 +1,76 @@
+// ============================================================
+// 检查器哨兵用例（故意写错，用于验证 check_scl.py 能抓出来）
+// 期望：E1 结构不配对 / E2 未定义字段 / E4 双线圈
+//       E5 数组越界 / E6 TEMP 自引用 / E7 重复定义
+// 这个文件不要导入 TIA，只用于测试检查器本身
+// ============================================================
+
+DATA_BLOCK "DB_Test"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+   NON_RETAIN
+   STRUCT
+      FlagA : Bool;
+      FlagB : Bool;
+      Arr : Array[0..3] of Int;
+   END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+
+
+FUNCTION_BLOCK "FB_BadTemp"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      Start : Bool;
+   END_VAR
+   VAR_OUTPUT
+      Count : Int;
+   END_VAR
+   VAR_TEMP
+      // 哨兵 E6：TEMP 变量当计数器用，首次出现就自引用
+      idx : Int;
+   END_VAR
+BEGIN
+   // E6 应报：idx 首次出现即自引用，永远回到初值
+   #idx := #idx + 1;
+   #Count := #idx;
+END_FUNCTION_BLOCK
+
+
+FUNCTION_BLOCK "FB_BadRef"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      In1 : Bool;
+   END_VAR
+   VAR
+      // 哨兵 E7：重复定义
+      Dup : Bool;
+      Dup : Bool;
+   END_VAR
+BEGIN
+   // 哨兵 E2：DB_Test 里没有 NoSuchField
+   "DB_Test".FlagA := #In1;
+   "DB_Test".NoSuchField := #In1;
+
+   // 哨兵 E5：Arr 合法范围 0..3，[9] 越界
+   "DB_Test".Arr[9] := 100;
+
+   // 哨兵 E4：同一 %Q 被赋值两次（跨块也会被算进双线圈）
+   %Q0.0 := #In1;
+   %Q0.0 := NOT #In1;
+END_FUNCTION_BLOCK
+
+
+FUNCTION "FC_BadStructure" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      X : Bool;
+   END_VAR
+BEGIN
+   // 哨兵 E1：IF 缺 END_IF
+   IF #X THEN
+      %Q0.1 := TRUE;
+END_FUNCTION

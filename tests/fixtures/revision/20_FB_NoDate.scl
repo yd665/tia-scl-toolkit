@@ -1,0 +1,15 @@
+//===============================================================================
+//  Block      : 20_FB_NoDate.scl
+//  Purpose    : I5 哨兵：有 Revision 段但一个字日期都没有
+//  Revision   : 0.2
+//===============================================================================
+FUNCTION_BLOCK "FB_NoDate"
+   VAR_INPUT
+      Start : Bool;
+   END_VAR
+   VAR_OUTPUT
+      Run : Bool;
+   END_VAR
+BEGIN
+   #Run := #Start;
+END_FUNCTION_BLOCK
